@@ -35,7 +35,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   CM: {
     slot: 'CM',
     color: '#16a34a',
-    cx: 50,
+    cx: 46,
     cy: 50,
     rx: 20,
     ry: 24,
@@ -45,7 +45,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   LAM: {
     slot: 'LAM',
     color: '#16a34a',
-    cx: 66,
+    cx: 62,
     cy: 28,
     rx: 20,
     ry: 20,
@@ -55,7 +55,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   RAM: {
     slot: 'RAM',
     color: '#16a34a',
-    cx: 66,
+    cx: 62,
     cy: 72,
     rx: 20,
     ry: 20,
@@ -65,7 +65,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   ST: {
     slot: 'ST',
     color: '#dc2626',
-    cx: 80,
+    cx: 77,
     cy: 50,
     rx: 16,
     ry: 26,

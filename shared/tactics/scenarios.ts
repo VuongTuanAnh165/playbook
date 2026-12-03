@@ -157,24 +157,24 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
       GK: { x: 10, y: 50 },
       LCB: { x: 26, y: 22 },
       RCB: { x: 26, y: 78 },
-      CM: { x: 46, y: 50 },
-      LAM: { x: 68, y: 22 },
-      RAM: { x: 68, y: 78 },
-      ST: { x: 84, y: 50 },
+      CM: { x: 44, y: 50 },
+      LAM: { x: 63, y: 22 },
+      RAM: { x: 63, y: 78 },
+      ST: { x: 78, y: 50 },
     })
     const p2 = withOverrides(p1, {
       LCB: { x: 35, y: 26 },
       RCB: { x: 35, y: 74 },
-      CM: { x: 56, y: 50 },
-      LAM: { x: 78, y: 22 },
-      RAM: { x: 78, y: 78 },
-      ST: { x: 86, y: 47 },
+      CM: { x: 53, y: 50 },
+      LAM: { x: 72, y: 22 },
+      RAM: { x: 72, y: 78 },
+      ST: { x: 82, y: 47 },
     })
     const p3 = withOverrides(p2, {
-      CM: { x: 62, y: 50 },
-      LAM: { x: 84, y: 28 },
-      RAM: { x: 84, y: 72 },
-      ST: { x: 90, y: 48 },
+      CM: { x: 58, y: 50 },
+      LAM: { x: 76, y: 28 },
+      RAM: { x: 76, y: 72 },
+      ST: { x: 85, y: 48 },
     })
     const goalPt: PitchPoint = { x: 98, y: 50 }
     const opps = shiftOpponents({
@@ -244,28 +244,28 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
   const p1 = withOverrides(base, {
     LCB: { x: 26, y: 24 },
     RCB: { x: 26, y: 76 },
-    CM: { x: 48, y: 50 + cbSideOffset / 2 },
-    LAM: { x: 68, y: 24 },
-    RAM: { x: 68, y: 76 },
-    ST: { x: 84, y: 50 },
+    CM: { x: 45, y: 50 + cbSideOffset / 2 },
+    LAM: { x: 63, y: 24 },
+    RAM: { x: 63, y: 76 },
+    ST: { x: 78, y: 50 },
   })
   const p2 = withOverrides(p1, {
     [firstTarget]: { x: 34, y: firstTarget === 'LCB' ? 24 : 76 },
-    CM: { x: 52, y: 50 + cbSideOffset },
-    LAM: { x: 74, y: 23 },
-    RAM: { x: 74, y: 77 },
+    CM: { x: 49, y: 50 + cbSideOffset },
+    LAM: { x: 68, y: 23 },
+    RAM: { x: 68, y: 77 },
   })
   const p3 = withOverrides(p2, {
     [secondTarget]:
       secondTarget === 'CM'
-        ? { x: 60, y: 50 }
+        ? { x: 56, y: 50 }
         : secondTarget === 'LAM'
-          ? { x: 78, y: 22 }
-          : { x: 78, y: 78 },
-    ST: { x: 88, y: secondTarget === 'LAM' ? 42 : secondTarget === 'RAM' ? 58 : 50 },
+          ? { x: 72, y: 22 }
+          : { x: 72, y: 78 },
+    ST: { x: 82, y: secondTarget === 'LAM' ? 42 : secondTarget === 'RAM' ? 58 : 50 },
   })
   const p4 = withOverrides(p3, {
-    ST: { x: 90, y: 48 },
+    ST: { x: 85, y: 48 },
   })
   const goalPt: PitchPoint = { x: 98, y: 50 }
   const opps = shiftOpponents({
