@@ -32,23 +32,37 @@ export const AvatarSchema = z
 
 const StrengthItemSchema = z.enum(STRENGTH_OPTIONS)
 
-export const CreatePlayerSchema = z.object({
+const PlayerBaseFields = {
   name: z.string().trim().min(2, 'Tên cầu thủ tối thiểu 2 ký tự').max(40, 'Tên tối đa 40 ký tự'),
-  nickname: z.string().trim().max(25, 'Biệt danh tối đa 25 ký tự').optional().default(''),
+  nickname: z.string().trim().max(25, 'Biệt danh tối đa 25 ký tự'),
   number: z.number().int('Số áo phải là số nguyên').min(1, 'Số áo từ 1-99').max(99, 'Số áo từ 1-99'),
   preferredPosition: PreferredPositionSchema,
-  dominantFoot: DominantFootSchema.default('right'),
-  strengths: z.array(StrengthItemSchema).max(4, 'Chọn tối đa 4 điểm mạnh').default([]),
-  bio: z.string().trim().max(350, 'Mô tả tối đa 350 ký tự').default(''),
-  avatar: AvatarSchema.default(''),
+  dominantFoot: DominantFootSchema,
+  strengths: z.array(StrengthItemSchema).max(4, 'Chọn tối đa 4 điểm mạnh'),
+  bio: z.string().trim().max(350, 'Mô tả tối đa 350 ký tự'),
+  avatar: AvatarSchema,
+}
+
+export const CreatePlayerSchema = z.object({
+  name: PlayerBaseFields.name,
+  nickname: PlayerBaseFields.nickname.optional().default(''),
+  number: PlayerBaseFields.number,
+  preferredPosition: PlayerBaseFields.preferredPosition,
+  dominantFoot: PlayerBaseFields.dominantFoot.default('right'),
+  strengths: PlayerBaseFields.strengths.default([]),
+  bio: PlayerBaseFields.bio.default(''),
+  avatar: PlayerBaseFields.avatar.default(''),
 })
 
 export type CreatePlayerInput = z.infer<typeof CreatePlayerSchema>
 
-export const UpdatePlayerSchema = CreatePlayerSchema.partial().refine(
-  (obj) => Object.keys(obj).length > 0,
-  'Cần ít nhất một trường để cập nhật.',
-)
+export const UpdatePlayerSchema = z
+  .object(PlayerBaseFields)
+  .partial()
+  .refine(
+    (obj) => Object.keys(obj).length > 0,
+    'Cần ít nhất một trường để cập nhật.',
+  )
 export type UpdatePlayerInput = z.infer<typeof UpdatePlayerSchema>
 
 export interface Player {
