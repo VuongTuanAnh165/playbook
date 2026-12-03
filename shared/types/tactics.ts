@@ -9,7 +9,6 @@ export type TacticId =
   | 'defense-corner'
   | 'defense-throwin'
   | 'counter-attack'
-  | 'goal-kick'
 
 export type PitchSide = 'left' | 'right'
 

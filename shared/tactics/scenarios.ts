@@ -686,7 +686,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 48, y: 50 },
     LAM: { x: 64, y: 26 },
     RAM: { x: 64, y: 74 },
-    ST: { x: 76, y: 50 },
+    ST: { x: 64, y: 50 },
   }
   const s1Opp = shiftOpponents(
     {
@@ -708,7 +708,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 34, y: 46 },
     LAM: { x: 42, y: 24 },
     RAM: { x: 44, y: 66 },
-    ST: { x: 54, y: 48 },
+    ST: { x: 60, y: 48 },
   }
   const s2Opp = shiftOpponents(
     {
@@ -727,7 +727,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 28, y: 48 },
     LAM: { x: 34, y: 28 },
     RAM: { x: 36, y: 66 },
-    ST: { x: 48, y: 50 },
+    ST: { x: 58, y: 50 },
   }
   const s3Opp = shiftOpponents(
     {
@@ -746,7 +746,7 @@ function buildDefenseOpen(): TacticSequence {
       {
         index: 0,
         title: 'Bước 1: Đối phương phát động tấn công',
-        description: '7 cầu thủ đối phương đẩy bóng lên giữa sân (Đ4). ST áp nhẹ cản đường chuyền về, CM bắt đầu lùi che trục giữa.',
+        description: '7 cầu thủ đối phương đẩy bóng lên giữa sân (Đ4). ST cắm sẵn phía trên ghim hậu vệ đối thủ, CM cùng 5 người còn lại lùi về che trục giữa.',
         players: s1Players,
         opponents: s1Opp,
         ball: { x: 60, y: 50 },
@@ -756,7 +756,7 @@ function buildDefenseOpen(): TacticSequence {
       {
         index: 1,
         title: 'Bước 2: Co khối phòng thủ theo bóng',
-        description: 'Bóng ra cánh trái (Đ5). LAM và LCB giữ cự ly chặn biên; CM, RCB và RAM lùi vào trục trung tâm để khóa đường chọc khe cho Đ7.',
+        description: 'Bóng ra cánh trái (Đ5). LAM và LCB giữ cự ly chặn biên; CM, RCB và RAM lùi vào trục trung tâm khóa Đ7, còn ST vẫn cắm phía trên chờ phản công.',
         players: s2Players,
         opponents: s2Opp,
         ball: { x: 36, y: 18 },
@@ -790,7 +790,7 @@ function buildDefenseCornerLeft(): TacticSequence {
     CM: { x: 18, y: 45 },
     LAM: { x: 10, y: 16 },
     RAM: { x: 13, y: 63 },
-    ST: { x: 48, y: 48 },
+    ST: { x: 55, y: 48 },
   }
   const opps: OpponentToken[] = [
     { id: 'o1', label: 'Đ1', x: 88, y: 50 },
@@ -806,20 +806,20 @@ function buildDefenseCornerLeft(): TacticSequence {
     RCB: { x: 12, y: 50 },
   })
   const s3Players = withOverrides(s2Players, {
-    ST: { x: 54, y: 46 },
+    ST: { x: 60, y: 46 },
     LAM: { x: 22, y: 24 },
   })
 
   return {
     id: 'defense-corner',
     title: 'Phòng thủ phạt góc — Góc trái',
-    summary: 'LCB chốt cột gần, RCB kèm tiền đạo Đ7, LAM áp sát góc, CM khóa tuyến hai và ST đứng giữa sân chờ phản công.',
+    summary: 'LCB chốt cột gần, RCB kèm tiền đạo Đ7, LAM áp sát góc, CM khóa tuyến hai và ST luôn cắm phía trên chờ phản công.',
     forceShowOpponents: true,
     steps: [
       {
         index: 0,
         title: 'Bước 1: Bố trí đội hình phòng thủ phạt góc',
-        description: 'GK lệch nhẹ cột xa; LCB đứng cột gần cắt bóng sệt; RCB kèm sát Đ7; CM giữ rìa vòng cấm (chặn Đ4); ST đứng vòng tròn giữa sân kéo 2 hậu vệ đối thủ ở lại.',
+        description: 'GK lệch nhẹ cột xa; LCB đứng cột gần cắt bóng sệt; RCB kèm sát Đ7; CM giữ rìa vòng cấm (chặn Đ4); ST cắm phía trên vạch giữa sân kéo 2 hậu vệ đối thủ ở lại.',
         players: s1Players,
         opponents: opps,
         ball: { x: 4, y: 5 },
@@ -859,7 +859,7 @@ function buildDefenseThrowInLeft(): TacticSequence {
     CM: { x: 38, y: 28 },
     LAM: { x: 38, y: 14 },
     RAM: { x: 40, y: 56 },
-    ST: { x: 56, y: 38 },
+    ST: { x: 58, y: 38 },
   }
   const opps: OpponentToken[] = [
     { id: 'o1', label: 'Đ1', x: 88, y: 50 },
@@ -877,7 +877,7 @@ function buildDefenseThrowInLeft(): TacticSequence {
   })
   const s3Players = withOverrides(s2Players, {
     CM: { x: 42, y: 24 },
-    ST: { x: 64, y: 36 },
+    ST: { x: 66, y: 36 },
   })
 
   return {
@@ -1012,78 +1012,6 @@ function buildCounterAttack(rng: () => number): TacticSequence {
   }
 }
 
-function buildGoalKick(rng: () => number): TacticSequence {
-  const side = pickRandom(['left', 'right'] as const, rng)
-  const cb: FormationSlot = side === 'left' ? 'LCB' : 'RCB'
-  const am: FormationSlot = side === 'left' ? 'LAM' : 'RAM'
-  const cbY = side === 'left' ? 16 : 84
-  const amY = side === 'left' ? 18 : 82
-
-  const opps = shiftOpponents({
-    o7: { x: 24, y: 50 },
-    o5: { x: 34, y: 30 },
-    o6: { x: 34, y: 70 },
-    o4: { x: 46, y: 50 },
-  })
-
-  const p1: Record<FormationSlot, PitchPoint> = {
-    GK: { x: 7, y: 50 },
-    LCB: { x: 18, y: 16 },
-    RCB: { x: 18, y: 84 },
-    CM: { x: 34, y: 50 },
-    LAM: { x: 56, y: 18 },
-    RAM: { x: 56, y: 82 },
-    ST: { x: 74, y: 50 },
-  }
-  const p2 = withOverrides(p1, {
-    [cb]: { x: 24, y: cbY },
-    [am]: { x: 60, y: amY },
-  })
-  const p3 = withOverrides(p2, {
-    [am]: { x: 66, y: amY },
-    ST: { x: 82, y: 48 },
-  })
-
-  return {
-    id: 'goal-kick',
-    title: `Phát bóng từ GK qua ${cb}`,
-    summary: 'LCB & RCB tách sát hai biên để GK chuyền sệt an toàn, thoát áp lực pressing của đối phương.',
-    forceShowOpponents: false,
-    steps: [
-      {
-        index: 0,
-        title: 'Bước 1: 2 trung vệ tách rộng sát biên',
-        description: 'Khi GK phát bóng lên, LCB và RCB đứng rộng sát 2 mép vòng cấm để tránh bị tiền đạo Đ7 cướp bóng trước gôn.',
-        players: p1,
-        opponents: opps,
-        ball: p1.GK,
-        ballHolder: 'GK',
-        arrows: [{ from: p1.GK, to: p2[cb], kind: 'pass' }],
-      },
-      {
-        index: 1,
-        title: `Bước 2: ${cb} nhận bóng và đẩy dọc biên`,
-        description: `${cb} nhận đường chuyền sệt an toàn rồi đẩy thẳng lên dọc biên cho ${am} thoát pressing.`,
-        players: p2,
-        opponents: opps,
-        ball: p2[cb],
-        ballHolder: cb,
-        arrows: [{ from: p2[cb], to: p3[am], kind: 'pass' }],
-      },
-      {
-        index: 2,
-        title: `Bước 3: ${am} mở hướng lên cho ST`,
-        description: `Đội hình vượt qua lớp áp sát đầu tiên và sẵn sàng phối hợp tấn công lên ST.`,
-        players: p3,
-        opponents: opps,
-        ball: p3[am],
-        ballHolder: am,
-        arrows: [{ from: p3[am], to: p3.ST, kind: 'pass' }],
-      },
-    ],
-  }
-}
-
 export function generateTacticSequence(
   options: {
     id: Exclude<TacticId, 'activity-zones'>
@@ -1110,7 +1038,5 @@ export function generateTacticSequence(
       return mirrorSequenceSide(buildDefenseThrowInLeft(), side)
     case 'counter-attack':
       return buildCounterAttack(rng)
-    case 'goal-kick':
-      return buildGoalKick(rng)
   }
 }

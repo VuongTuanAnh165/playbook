@@ -136,11 +136,4 @@ export const TACTIC_CATALOG: readonly TacticScenarioOption[] = [
     category: 'transition',
     description: 'Đoạt bóng ở sân nhà và đẩy nhanh 3 nhịp xuống dứt điểm khi đối thủ dâng cao.',
   },
-  {
-    id: 'goal-kick',
-    label: 'Phát bóng từ GK',
-    shortLabel: 'Phát GK',
-    category: 'transition',
-    description: '2 trung vệ tách rộng mở góc giúp GK thoát áp lực pressing của đối phương.',
-  },
 ] as const

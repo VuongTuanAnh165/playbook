@@ -97,7 +97,7 @@ describe('tactical scenario generator', () => {
   })
 
   it('generates all defense and transition scenarios with valid bounds and 7 opponents', () => {
-    const ids = ['defense-open', 'defense-corner', 'defense-throwin', 'counter-attack', 'goal-kick'] as const
+    const ids = ['defense-open', 'defense-corner', 'defense-throwin', 'counter-attack'] as const
     for (const id of ids) {
       const seq = generateTacticSequence({ id, side: 'left' })
       expect(seq.steps.length).toBeGreaterThanOrEqual(3)
@@ -106,6 +106,9 @@ describe('tactical scenario generator', () => {
       }
       for (const step of seq.steps) {
         expect(step.opponents).toHaveLength(7)
+        if (id.startsWith('defense-')) {
+          expect(step.players.ST.x).toBeGreaterThanOrEqual(55)
+        }
         for (const slot of FORMATION_SLOTS) {
           expect(step.players[slot].x).toBeGreaterThanOrEqual(2)
           expect(step.players[slot].x).toBeLessThanOrEqual(98)
