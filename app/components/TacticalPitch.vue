@@ -376,11 +376,14 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
               </span>
             </div>
 
-            <div class="mt-1 flex items-center gap-1 rounded-full bg-slate-950/85 px-2 py-0.5 text-white shadow-sm">
-              <span class="hidden text-[10px] font-semibold uppercase tracking-wide text-amber-300 sm:inline">
+            <div class="mt-1 flex items-center gap-1 rounded-full bg-slate-950/85 py-0.5 pr-2 pl-0.5 text-white shadow-sm">
+              <span
+                class="hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide sm:inline"
+                :class="getSlotBadgeClass(meta.slot)"
+              >
                 {{ meta.slot }}
               </span>
-              <span class="max-w-[70px] truncate text-[10px] font-medium leading-tight sm:max-w-[104px] sm:text-xs">
+              <span class="max-w-[70px] truncate pl-1 text-[10px] font-medium leading-tight sm:max-w-[104px] sm:pl-0 sm:text-xs">
                 {{ getPlayerDisplayName(player) }}
               </span>
             </div>
@@ -413,7 +416,10 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </div>
-            <span class="mt-1 rounded-full bg-emerald-950/80 px-2 py-0.5 text-[10px] font-semibold text-white/95 sm:text-xs">
+            <span
+              class="mt-1 rounded-md px-2 py-0.5 text-[10px] font-bold shadow-sm sm:text-xs"
+              :class="getSlotBadgeClass(meta.slot)"
+            >
               {{ meta.slot }}
             </span>
           </template>
