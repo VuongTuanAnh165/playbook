@@ -686,7 +686,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 48, y: 50 },
     LAM: { x: 64, y: 26 },
     RAM: { x: 64, y: 74 },
-    ST: { x: 64, y: 50 },
+    ST: { x: 78, y: 50 },
   }
   const s1Opp = shiftOpponents(
     {
@@ -708,7 +708,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 34, y: 46 },
     LAM: { x: 42, y: 24 },
     RAM: { x: 44, y: 66 },
-    ST: { x: 60, y: 48 },
+    ST: { x: 78, y: 50 },
   }
   const s2Opp = shiftOpponents(
     {
@@ -727,7 +727,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 28, y: 48 },
     LAM: { x: 34, y: 28 },
     RAM: { x: 36, y: 66 },
-    ST: { x: 58, y: 50 },
+    ST: { x: 78, y: 50 },
   }
   const s3Opp = shiftOpponents(
     {
@@ -790,7 +790,7 @@ function buildDefenseCornerLeft(): TacticSequence {
     CM: { x: 18, y: 45 },
     LAM: { x: 10, y: 16 },
     RAM: { x: 13, y: 63 },
-    ST: { x: 55, y: 48 },
+    ST: { x: 78, y: 48 },
   }
   const opps: OpponentToken[] = [
     { id: 'o1', label: 'Đ1', x: 88, y: 50 },
@@ -806,20 +806,20 @@ function buildDefenseCornerLeft(): TacticSequence {
     RCB: { x: 12, y: 50 },
   })
   const s3Players = withOverrides(s2Players, {
-    ST: { x: 60, y: 46 },
+    ST: { x: 78, y: 48 },
     LAM: { x: 22, y: 24 },
   })
 
   return {
     id: 'defense-corner',
     title: 'Phòng thủ phạt góc — Góc trái',
-    summary: 'LCB chốt cột gần, RCB kèm tiền đạo Đ7, LAM áp sát góc, CM khóa tuyến hai và ST luôn cắm phía trên chờ phản công.',
+    summary: 'LCB chốt cột gần, RCB kèm tiền đạo Đ7, LAM áp sát góc, CM khóa tuyến hai và ST luôn cắm cao nhất chờ phản công.',
     forceShowOpponents: true,
     steps: [
       {
         index: 0,
         title: 'Bước 1: Bố trí đội hình phòng thủ phạt góc',
-        description: 'GK lệch nhẹ cột xa; LCB đứng cột gần cắt bóng sệt; RCB kèm sát Đ7; CM giữ rìa vòng cấm (chặn Đ4); ST cắm phía trên vạch giữa sân kéo 2 hậu vệ đối thủ ở lại.',
+        description: 'GK lệch nhẹ cột xa; LCB đứng cột gần cắt bóng sệt; RCB kèm sát Đ7; CM giữ rìa vòng cấm (chặn Đ4); ST luôn cắm cao nhất trước vòng cấm đối thủ kéo hậu vệ địch ở lại.',
         players: s1Players,
         opponents: opps,
         ball: { x: 4, y: 5 },
@@ -840,7 +840,7 @@ function buildDefenseCornerLeft(): TacticSequence {
       {
         index: 2,
         title: 'Bước 3: Giải vây lên cho ST phản công',
-        description: 'Bóng được phá thẳng lên khu vực giữa sân nơi ST đang chờ sẵn để mở phản công.',
+        description: 'Bóng được phá thẳng lên phía trên nơi ST đang cắm sẵn để mở phản công.',
         players: s3Players,
         opponents: opps,
         ball: s3Players.ST,
@@ -859,7 +859,7 @@ function buildDefenseThrowInLeft(): TacticSequence {
     CM: { x: 38, y: 28 },
     LAM: { x: 38, y: 14 },
     RAM: { x: 40, y: 56 },
-    ST: { x: 58, y: 38 },
+    ST: { x: 78, y: 44 },
   }
   const opps: OpponentToken[] = [
     { id: 'o1', label: 'Đ1', x: 88, y: 50 },
@@ -877,7 +877,7 @@ function buildDefenseThrowInLeft(): TacticSequence {
   })
   const s3Players = withOverrides(s2Players, {
     CM: { x: 42, y: 24 },
-    ST: { x: 66, y: 36 },
+    ST: { x: 78, y: 44 },
   })
 
   return {
@@ -941,16 +941,16 @@ function buildCounterAttack(rng: () => number): TacticSequence {
     CM: { x: 36, y: 50 },
     LAM: { x: 52, y: 26 },
     RAM: { x: 52, y: 74 },
-    ST: { x: 64, y: 48 },
+    ST: { x: 78, y: 48 },
   }
   const p2 = withOverrides(p1, {
     [wing]: { x: 68, y: wingY },
-    ST: { x: 76, y: 48 },
+    ST: { x: 82, y: 48 },
     CM: { x: 48, y: 50 },
   })
   const p3 = withOverrides(p2, {
     [wing]: { x: 82, y: wingY },
-    ST: { x: 88, y: 48 },
+    ST: { x: 86, y: 48 },
   })
   const goalPt: PitchPoint = { x: 98, y: 50 }
 
