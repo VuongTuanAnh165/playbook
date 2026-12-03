@@ -77,15 +77,21 @@ describe('tactical scenario generator', () => {
     expect(midRight.steps[0]!.players.LAM.y).toBeGreaterThan(base.LAM.y)
     expect(midRight.steps.map((s) => s.ballHolder)).toEqual(['RAM', 'LAM', 'ST', 'GOAL'])
 
-    // Opp-final left: ST at deep left wing -> LAM/RAM scores
+    // Opp-final left: ST at deep left wing -> LAM/RAM/CM scores
     const finalLeft = generateTacticSequence(
       { id: 'attack-throwin', side: 'left', throwInZone: 'opp-final' },
-      makeSeqRng([0.9]), // picks RAM
+      makeSeqRng([0.5]), // picks RAM
     )
     expect(finalLeft.steps[0]?.ballHolder).toBe('ST')
     expect(finalLeft.steps[0]!.players.ST.x).toBeGreaterThanOrEqual(74)
     expect(finalLeft.steps[0]!.players.ST.y).toBeLessThanOrEqual(8)
     expect(finalLeft.steps.map((s) => s.ballHolder)).toEqual(['ST', 'RAM', 'GOAL'])
+
+    const finalLeftCm = generateTacticSequence(
+      { id: 'attack-throwin', side: 'left', throwInZone: 'opp-final' },
+      makeSeqRng([0.95]), // picks CM second-line
+    )
+    expect(finalLeftCm.steps.map((s) => s.ballHolder)).toEqual(['ST', 'CM', 'GOAL'])
   })
 
   it('attack-corner positions ST at corner and shifts support by side', () => {

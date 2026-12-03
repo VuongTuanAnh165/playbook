@@ -148,6 +148,20 @@ function shiftOpponents(overrides: Record<string, PitchPoint>, base = OPP_DEFEND
   })
 }
 
+function reactOpponentsToBall(ball: PitchPoint, base = OPP_DEFENDING_BASE): OpponentToken[] {
+  const shiftX = (ball.x - 50) * 0.16
+  const shiftY = (ball.y - 50) * 0.18
+  return base.map((opp) => {
+    if (opp.id === 'o1') return { ...opp }
+    const factorX = opp.id === 'o2' || opp.id === 'o3' ? 0.5 : 1
+    return {
+      ...opp,
+      x: clampCoord(opp.x + shiftX * factorX),
+      y: clampCoord(opp.y + shiftY),
+    }
+  })
+}
+
 function buildAttackBuildup(rng: () => number): TacticSequence {
   const base = defaultFormationPoints()
   const firstTarget = pickRandom(['LCB', 'RCB', 'CM'] as const, rng)
@@ -196,7 +210,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
           title: 'Bước 1: GK phát động bóng',
           description: 'GK cầm bóng, 2 trung vệ tách ra còn CM di chuyển vào khoảng trống giữa sân để nhận bóng.',
           players: p1,
-          opponents: opps,
+          opponents: reactOpponentsToBall(p1.GK, opps),
           ball: p1.GK,
           ballHolder: 'GK',
           arrows: [{ from: p1.GK, to: p2.CM, kind: 'pass' }],
@@ -206,7 +220,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
           title: 'Bước 2: Chuyền thẳng lên CM',
           description: 'CM nhận bóng thoáng, LAM và RAM dâng cao kéo hậu vệ biên ra để mở khe ở giữa cho ST.',
           players: p2,
-          opponents: opps,
+          opponents: reactOpponentsToBall(p2.CM, opps),
           ball: p2.CM,
           ballHolder: 'CM',
           arrows: [
@@ -219,7 +233,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
           title: 'Bước 3: Chọc khe tới ST',
           description: 'ST thoát xuống trước vòng cấm nhận đường chọc khe của CM ở tư thế đối mặt khung thành.',
           players: p3,
-          opponents: opps,
+          opponents: reactOpponentsToBall(p3.ST, opps),
           ball: p3.ST,
           ballHolder: 'ST',
           arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
@@ -229,7 +243,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
           title: 'Bước 4: ST dứt điểm ghi bàn!',
           description: 'ST đặt lòng gọn gàng vào góc khung thành, hoàn tất pha tấn công 3 chạm cực nhanh.',
           players: p3,
-          opponents: opps,
+          opponents: reactOpponentsToBall(goalPt, opps),
           ball: goalPt,
           ballHolder: 'GOAL',
           arrows: [],
@@ -286,7 +300,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
         title: `Bước 1: GK mở bóng sang ${firstTarget}`,
         description: `GK phát động sang ${SLOT_LABELS_VI[firstTarget]} đang đứng thoáng ở hành lang phòng ngự.`,
         players: p1,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p1.GK, opps),
         ball: p1.GK,
         ballHolder: 'GK',
         arrows: [{ from: p1.GK, to: p2[firstTarget], kind: 'pass' }],
@@ -296,7 +310,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
         title: `Bước 2: ${firstTarget} đưa bóng lên ${secondTarget}`,
         description: `${firstTarget} dắt nhịp ngắn rồi chuyền lên cho ${SLOT_LABELS_VI[secondTarget]} đang di chuyển đón bóng.`,
         players: p2,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p2[firstTarget], opps),
         ball: p2[firstTarget],
         ballHolder: firstTarget,
         arrows: [{ from: p2[firstTarget], to: p3[secondTarget], kind: 'pass' }],
@@ -306,7 +320,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
         title: `Bước 3: ${secondTarget} kiến tạo cho ST`,
         description: `${secondTarget} quan sát nhanh và căng/chọc khe vào trung lộ đúng đà chạy của ST.`,
         players: p3,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p3[secondTarget], opps),
         ball: p3[secondTarget],
         ballHolder: secondTarget,
         arrows: [
@@ -319,7 +333,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
         title: 'Bước 4: ST đón bóng đối mặt',
         description: 'ST khống chế gọn gàng ngay mép vòng cấm 6m và mở góc sút.',
         players: p4,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p4.ST, opps),
         ball: p4.ST,
         ballHolder: 'ST',
         arrows: [{ from: p4.ST, to: goalPt, kind: 'shot' }],
@@ -329,7 +343,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
         title: 'Bước 5: ST sút ghi bàn!',
         description: 'Cú dứt điểm hiểm hóc hạ gục thủ môn đối phương!',
         players: p4,
-        opponents: opps,
+        opponents: reactOpponentsToBall(goalPt, opps),
         ball: goalPt,
         ballHolder: 'GOAL',
         arrows: [],
@@ -373,7 +387,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         title: 'Bước 1: LCB đá biên nửa sân nhà cánh trái',
         description: 'LCB đứng biên trái; RCB, CM và RAM xích sang phía bên trái để tạo lưới nhận bóng và bọc lót.',
         players: p1,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p1.LCB, opps),
         ball: p1.LCB,
         ballHolder: 'LCB',
         arrows: [{ from: p1.LCB, to: p2[receiver], kind: 'pass' }],
@@ -383,7 +397,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         title: `Bước 2: ${receiver} nhận bóng từ biên`,
         description: `${receiver} khống chế gọn và nhìn thấy ST đang bứt vào trung lộ.`,
         players: p2,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p2[receiver], opps),
         ball: p2[receiver],
         ballHolder: receiver,
         arrows: [
@@ -396,7 +410,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         title: 'Bước 3: Chuyền tiếp cho ST',
         description: `${receiver} chọc khe lên cho ST ở sát mép vòng cấm.`,
         players: p3,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p3.ST, opps),
         ball: p3.ST,
         ballHolder: 'ST',
         arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
@@ -406,7 +420,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         title: 'Bước 4: ST sút ghi bàn!',
         description: 'Pha phối hợp đá biên sân nhà kết thúc bằng bàn thắng đẹp mắt!',
         players: p3,
-        opponents: opps,
+        opponents: reactOpponentsToBall(goalPt, opps),
         ball: goalPt,
         ballHolder: 'GOAL',
         arrows: [],
@@ -424,7 +438,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
   }
 
   if (zone === 'opp-mid') {
-    const receiver = pickRandom(['RAM', 'ST'] as const, rng)
+    const receiver = pickRandom(['RAM', 'CM'] as const, rng)
     const p1: Record<FormationSlot, PitchPoint> = {
       GK: { x: 12, y: 48 },
       LCB: { x: 40, y: 24 },
@@ -432,13 +446,14 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
       CM: { x: 56, y: 34 },
       LAM: { x: 64, y: 4 },
       RAM: { x: 74, y: 54 },
-      ST: { x: 82, y: 32 },
+      ST: { x: 80, y: 36 },
     }
     const p2 = withOverrides(p1, {
       LAM: { x: 66, y: 18 },
-      [receiver]: receiver === 'RAM' ? { x: 80, y: 56 } : { x: 88, y: 44 },
-      ST: receiver === 'ST' ? { x: 89, y: 46 } : { x: 88, y: 40 },
+      [receiver]: receiver === 'RAM' ? { x: 78, y: 54 } : { x: 64, y: 34 },
+      ST: { x: 83, y: 42 },
     })
+    const p3 = withOverrides(p2, { ST: { x: 87, y: 46 } })
 
     const steps: TacticStep[] = [
       {
@@ -446,85 +461,58 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         title: 'Bước 1: LAM đá biên giữa sân cánh trái',
         description: 'LAM đá biên; RCB, CM và RAM xích sang trái để giữ cự ly gần và khóa phản công.',
         players: p1,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p1.LAM, opps),
         ball: p1.LAM,
         ballHolder: 'LAM',
         arrows: [{ from: p1.LAM, to: p2[receiver], kind: 'pass' }],
       },
+      {
+        index: 1,
+        title: `Bước 2: ${receiver} nhận bóng tạo nhịp phối hợp`,
+        description: `${receiver} khống chế gọn ở khoảng trống trung lộ và chọc khe tiếp cho ST.`,
+        players: p2,
+        opponents: reactOpponentsToBall(p2[receiver], opps),
+        ball: p2[receiver],
+        ballHolder: receiver,
+        arrows: [
+          { from: p2[receiver], to: p3.ST, kind: 'pass' },
+          { from: p2.ST, to: p3.ST, kind: 'run' },
+        ],
+      },
+      {
+        index: 2,
+        title: 'Bước 3: ST đón bóng dứt điểm',
+        description: 'ST băng vào vòng cấm đối mặt thủ môn đối phương.',
+        players: p3,
+        opponents: reactOpponentsToBall(p3.ST, opps),
+        ball: p3.ST,
+        ballHolder: 'ST',
+        arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
+      },
+      {
+        index: 3,
+        title: 'Bước 4: ST ghi bàn!',
+        description: 'Bóng vào lưới sau tình huống phối hợp đá biên cực nhanh!',
+        players: p3,
+        opponents: reactOpponentsToBall(goalPt, opps),
+        ball: goalPt,
+        ballHolder: 'GOAL',
+        arrows: [],
+        isGoal: true,
+      },
     ]
-
-    if (receiver === 'ST') {
-      steps.push(
-        {
-          index: 1,
-          title: 'Bước 2: ST nhận bóng trước vòng cấm',
-          description: 'LAM chuyền thẳng vào chân ST đang chạy cắt mặt trung vệ đối phương.',
-          players: p2,
-          opponents: opps,
-          ball: p2.ST,
-          ballHolder: 'ST',
-          arrows: [{ from: p2.ST, to: goalPt, kind: 'shot' }],
-        },
-        {
-          index: 2,
-          title: 'Bước 3: ST dứt điểm ghi bàn!',
-          description: 'ST dứt điểm nhanh gọn vào góc lưới!',
-          players: p2,
-          opponents: opps,
-          ball: goalPt,
-          ballHolder: 'GOAL',
-          arrows: [],
-          isGoal: true,
-        },
-      )
-    } else {
-      const p3 = withOverrides(p2, { ST: { x: 91, y: 48 } })
-      steps.push(
-        {
-          index: 1,
-          title: 'Bước 2: RAM nhận bóng mở cánh đối diện',
-          description: 'RAM bất ngờ nhận bóng ở khoảng trống trung lộ lệch trái và đẩy tiếp vào cho ST.',
-          players: p2,
-          opponents: opps,
-          ball: p2.RAM,
-          ballHolder: 'RAM',
-          arrows: [{ from: p2.RAM, to: p3.ST, kind: 'pass' }],
-        },
-        {
-          index: 2,
-          title: 'Bước 3: ST đón bóng dứt điểm',
-          description: 'ST băng vào vòng cấm đối mặt thủ môn đối phương.',
-          players: p3,
-          opponents: opps,
-          ball: p3.ST,
-          ballHolder: 'ST',
-          arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
-        },
-        {
-          index: 3,
-          title: 'Bước 4: ST ghi bàn!',
-          description: 'Bóng vào lưới sau tình huống chuyển hướng cực nhanh!',
-          players: p3,
-          opponents: opps,
-          ball: goalPt,
-          ballHolder: 'GOAL',
-          arrows: [],
-          isGoal: true,
-        },
-      )
-    }
 
     return {
       id: 'attack-throwin',
       title: 'Đá biên nửa sân đối phương — Cánh trái',
-      summary: 'LAM đá biên trái, khối RCB-CM-RAM xích sang trái hỗ trợ rồi đưa bóng tới ST ghi bàn.',
+      summary: 'LAM đá biên trái cho RAM/CM rồi chọc khe tới ST ghi bàn.',
       forceShowOpponents: false,
       steps,
     }
   }
 
-  // opp-final: ST takes deep throw-in -> LAM or RAM scores
-  const finisher = pickRandom(['LAM', 'RAM'] as const, rng)
+  // opp-final: ST takes deep throw-in -> LAM, RAM, or CM second-line finishes
+  const finisher = pickRandom(['LAM', 'RAM', 'CM'] as const, rng)
   const p1: Record<FormationSlot, PitchPoint> = {
     GK: { x: 14, y: 48 },
     LCB: { x: 46, y: 26 },
@@ -536,7 +524,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
   }
   const p2 = withOverrides(p1, {
     ST: { x: 84, y: 16 },
-    [finisher]: { x: 88, y: finisher === 'LAM' ? 38 : 52 },
+    [finisher]: finisher === 'CM' ? { x: 80, y: 46 } : { x: 88, y: finisher === 'LAM' ? 38 : 52 },
   })
 
   return {
@@ -550,17 +538,17 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         title: 'Bước 1: ST đá biên sâu cánh trái',
         description: 'ST cầm bóng ở biên cuối sân; RCB, CM, RAM dịch sang trái sẵn sàng đón bóng bật hoặc dứt điểm.',
         players: p1,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p1.ST, opps),
         ball: p1.ST,
         ballHolder: 'ST',
         arrows: [{ from: p1.ST, to: p2[finisher], kind: 'pass' }],
       },
       {
         index: 1,
-        title: `Bước 2: ${finisher} băng vào vòng cấm`,
+        title: `Bước 2: ${finisher} băng vào dứt điểm`,
         description: `${finisher} tách người kèm, đón đường chuyền từ ST ở tư thế thuận lợi.`,
         players: p2,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p2[finisher], opps),
         ball: p2[finisher],
         ballHolder: finisher,
         arrows: [{ from: p2[finisher], to: goalPt, kind: 'shot' }],
@@ -568,9 +556,9 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
       {
         index: 2,
         title: `Bước 3: ${finisher} sút ghi bàn!`,
-        description: 'Cú đệm bóng một chạm đưa bóng thẳng vào khung thành!',
+        description: 'Cú dứt điểm một chạm đưa bóng thẳng vào khung thành!',
         players: p2,
-        opponents: opps,
+        opponents: reactOpponentsToBall(goalPt, opps),
         ball: goalPt,
         ballHolder: 'GOAL',
         arrows: [],
@@ -581,7 +569,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
 }
 
 function buildAttackCornerLeft(rng: () => number): TacticSequence {
-  const finisher = pickRandom(['LAM', 'RAM'] as const, rng)
+  const finisher = pickRandom(['LAM', 'RAM', 'CM'] as const, rng)
   const goalPt: PitchPoint = { x: 98, y: 50 }
   const opps = shiftOpponents({
     o1: { x: 96, y: 50 },
@@ -599,7 +587,7 @@ function buildAttackCornerLeft(rng: () => number): TacticSequence {
     ST: { x: 96, y: 5 },
   }
   const p2 = withOverrides(p1, {
-    [finisher]: { x: 90, y: finisher === 'LAM' ? 40 : 52 },
+    [finisher]: finisher === 'CM' ? { x: 82, y: 46 } : { x: 90, y: finisher === 'LAM' ? 40 : 52 },
   })
 
   return {
@@ -611,9 +599,9 @@ function buildAttackCornerLeft(rng: () => number): TacticSequence {
       {
         index: 0,
         title: 'Bước 1: ST chuẩn bị đá phạt góc trái',
-        description: 'RCB, CM, RAM xích sang phía bên trái vừa bọc lót vừa canh bóng hai; LAM và RAM sẵn sàng lao vào vòng cấm.',
+        description: 'RCB, CM, RAM xích sang phía bên trái vừa bọc lót vừa canh bóng hai; LAM, RAM và CM sẵn sàng dứt điểm.',
         players: p1,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p1.ST, opps),
         ball: p1.ST,
         ballHolder: 'ST',
         arrows: [
@@ -624,9 +612,9 @@ function buildAttackCornerLeft(rng: () => number): TacticSequence {
       {
         index: 1,
         title: `Bước 2: ${finisher} chọn đúng điểm rơi`,
-        description: `${finisher} cắt mặt hậu vệ đối phương đón đường chuyền từ ST.`,
+        description: `${finisher} cắt mặt hoặc băng lên tuyến hai đón đường chuyền từ ST.`,
         players: p2,
-        opponents: opps,
+        opponents: reactOpponentsToBall(p2[finisher], opps),
         ball: p2[finisher],
         ballHolder: finisher,
         arrows: [{ from: p2[finisher], to: goalPt, kind: 'shot' }],
@@ -636,7 +624,7 @@ function buildAttackCornerLeft(rng: () => number): TacticSequence {
         title: `Bước 3: ${finisher} dứt điểm ghi bàn!`,
         description: 'Bóng đi căng vào lưới từ pha phối hợp phạt góc bài bản!',
         players: p2,
-        opponents: opps,
+        opponents: reactOpponentsToBall(goalPt, opps),
         ball: goalPt,
         ballHolder: 'GOAL',
         arrows: [],
