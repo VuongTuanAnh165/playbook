@@ -40,6 +40,15 @@ const isDirty = computed(() =>
   FORMATION_SLOTS.some((slot) => draft.value[slot] !== props.lineup[slot]),
 )
 
+function availablePlayersForSlot(slot: FormationSlot): Player[] {
+  const takenElsewhere = new Set(
+    FORMATION_SLOTS.filter((other) => other !== slot)
+      .map((other) => draft.value[other])
+      .filter((id): id is string => id !== null),
+  )
+  return props.players.filter((player) => !takenElsewhere.has(player.id))
+}
+
 function assignSlot(targetSlot: FormationSlot, rawValue: string): void {
   const playerId = rawValue.trim() ? rawValue : null
   const next: LineupSlots = { ...draft.value }
@@ -83,7 +92,7 @@ function handleSave(): void {
           </span>
         </div>
         <p class="mt-0.5 text-xs text-ink-muted">
-          Chọn cầu thủ cho từng vị trí; nếu chọn người đang ở chỗ khác, hệ thống tự chuyển chỗ giúp bạn.
+          Chọn cầu thủ cho từng vị trí; người đã xếp ở vị trí khác sẽ được ẩn khỏi danh sách chọn.
         </p>
       </div>
 
@@ -135,7 +144,7 @@ function handleSave(): void {
           >
             <option value="">-- Chưa xếp cầu thủ --</option>
             <option
-              v-for="player in players"
+              v-for="player in availablePlayersForSlot(meta.slot)"
               :key="player.id"
               :value="player.id"
             >

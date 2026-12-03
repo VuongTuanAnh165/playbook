@@ -42,7 +42,7 @@ const filteredPlayers = computed(() => {
           DANH SÁCH CẦU THỦ ({{ players.length }})
         </h2>
         <p class="mt-0.5 text-xs text-ink-muted">
-          Tất cả chị em đã đăng ký. Bấm để xem chi tiết{{ adminUnlocked ? ' hoặc sửa/xóa' : '' }}.
+          Tất cả chị em đã đăng ký. Bấm để xem chi tiết hoặc sửa{{ adminUnlocked ? '/xóa' : '' }}.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ const filteredPlayers = computed(() => {
           </div>
         </button>
 
-        <div v-if="adminUnlocked" class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5">
           <button
             type="button"
             class="min-h-11 cursor-pointer rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turf-dark"
@@ -115,6 +115,7 @@ const filteredPlayers = computed(() => {
             Sửa
           </button>
           <button
+            v-if="adminUnlocked"
             type="button"
             class="min-h-11 cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
             @click="emit('delete', player)"

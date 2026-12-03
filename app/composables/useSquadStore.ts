@@ -96,9 +96,14 @@ export function useSquadStore() {
     }
   }
 
+  function authHeaders(): Record<string, string> | undefined {
+    return adminKey.value ? { 'x-admin-key': adminKey.value } : undefined
+  }
+
   async function addPlayer(input: CreatePlayerInput): Promise<Player> {
     const res = await $fetch<{ player: Player; squad: SquadSnapshot }>('/api/players', {
       method: 'POST',
+      headers: authHeaders(),
       body: input,
     })
     persistClientCache(res.squad)
@@ -108,6 +113,7 @@ export function useSquadStore() {
   async function saveLineup(slots: LineupSlots): Promise<SquadSnapshot> {
     const next = await $fetch<SquadSnapshot>('/api/lineup', {
       method: 'PUT',
+      headers: authHeaders(),
       body: { slots },
     })
     persistClientCache(next)
@@ -135,7 +141,7 @@ export function useSquadStore() {
   async function updatePlayer(id: string, patch: UpdatePlayerInput): Promise<Player> {
     const res = await $fetch<{ player: Player; squad: SquadSnapshot }>(`/api/players/${id}`, {
       method: 'PATCH',
-      headers: { 'x-admin-key': adminKey.value },
+      headers: authHeaders(),
       body: patch,
     })
     persistClientCache(res.squad)
@@ -153,6 +159,7 @@ export function useSquadStore() {
   async function suggestPlayerBio(input: AiBioRequest): Promise<AiBioResponse> {
     return $fetch<AiBioResponse>('/api/ai/player-bio', {
       method: 'POST',
+      headers: authHeaders(),
       body: input,
     })
   }

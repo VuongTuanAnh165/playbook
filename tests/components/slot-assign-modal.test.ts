@@ -34,7 +34,7 @@ const players: Player[] = [
 ]
 
 describe('SlotAssignModal', () => {
-  it('filters roster, emits assign for chosen player, and emits addNew for slot', async () => {
+  it('excludes players assigned to other slots, filters remaining roster, and emits assign/addNew', async () => {
     const wrapper = mount(SlotAssignModal, {
       props: {
         open: true,
@@ -51,7 +51,9 @@ describe('SlotAssignModal', () => {
     })
 
     expect(wrapper.text()).toContain('CM')
-    expect(wrapper.text()).toContain('Đang đá: GK')
+    // p1 is already in GK so should NOT appear in CM's pick list
+    expect(wrapper.text()).not.toContain('Ngọc Hân')
+    expect(wrapper.findAll('button[data-pick-player]')).toHaveLength(1)
 
     await wrapper.get('input[type="search"]').setValue('Lan')
     const pickButtons = wrapper.findAll('button[data-pick-player]')

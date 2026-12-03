@@ -134,7 +134,7 @@ function submitAdmin(): void {
           <div class="rounded-2xl border border-slate-200 bg-surface p-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-medium text-ink-muted">
-                {{ adminUnlocked ? 'Chế độ Admin đang mở (được sửa/xóa cầu thủ).' : 'Cần sửa/xóa hồ sơ cầu thủ? Nhập mã Admin:' }}
+                {{ adminUnlocked ? 'Chế độ Admin đang mở (sửa/xóa không giới hạn).' : 'Mọi người đều có thể thêm/sửa (có giới hạn chống spam). Nhập mã Admin để sửa không giới hạn & xóa:' }}
               </span>
 
               <button

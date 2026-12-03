@@ -34,7 +34,7 @@ const players: Player[] = [
 ]
 
 describe('LineupConfigurator', () => {
-  it('moves an already-assigned player without duplicating across slots, clears slots, and emits save', async () => {
+  it('excludes players already assigned to other slots, unlocks them when cleared, and emits save', async () => {
     const wrapper = mount(LineupConfigurator, {
       props: {
         lineup: { ...createEmptyLineup(), GK: 'p1', CM: 'p2' },
@@ -45,22 +45,26 @@ describe('LineupConfigurator', () => {
 
     expect(wrapper.text()).toContain('2/7')
 
-    // Reassign p1 from GK to ST -> GK must become null automatically
+    // ST select must NOT list p1 (in GK) or p2 (in CM)
     const stSelect = wrapper.get('select[data-slot-select="ST"]')
-    await stSelect.setValue('p1')
+    const stOptionValues = stSelect.findAll('option').map((o) => o.attributes('value'))
+    expect(stOptionValues).toEqual([''])
 
-    expect((wrapper.get('select[data-slot-select="GK"]').element as HTMLSelectElement).value).toBe('')
-    expect((wrapper.get('select[data-slot-select="ST"]').element as HTMLSelectElement).value).toBe('p1')
-    expect(wrapper.text()).toContain('2/7')
-
-    // Clear CM slot -> count becomes 1/7
+    // Clear CM slot -> count becomes 1/7 and p2 becomes available in ST
     await wrapper.get('button[data-slot-clear="CM"]').trigger('click')
     expect(wrapper.text()).toContain('1/7')
+
+    const updatedStValues = stSelect.findAll('option').map((o) => o.attributes('value'))
+    expect(updatedStValues).toEqual(['', 'p2'])
+
+    await stSelect.setValue('p2')
+    expect(wrapper.text()).toContain('2/7')
 
     await wrapper.get('button[data-save-lineup]').trigger('click')
     expect(wrapper.emitted('save')?.[0]?.[0]).toEqual({
       ...createEmptyLineup(),
-      ST: 'p1',
+      GK: 'p1',
+      ST: 'p2',
     })
   })
 })

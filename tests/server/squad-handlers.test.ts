@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createEmptyLineup, type SquadSnapshot } from '#shared/types/playbook'
+import { createWriteLimiter } from '#server/utils/rateLimiter'
 import type { SquadRepo } from '#server/utils/squadRepo'
 import {
   handleCreatePlayer,
@@ -91,22 +92,40 @@ describe('squad HTTP handlers', () => {
     expect(created.body.player.name).toBe('Thu Hà')
   })
 
-  it('enforces admin secret on PATCH and DELETE before calling repo', async () => {
+  it('allows public PATCH with rate limit, bypasses limit for admin, and keeps DELETE admin-only', async () => {
     const repo = makeFakeRepo(2)
+    const limiter = createWriteLimiter({ perIpMax: 1, windowMs: 3_600_000 })
 
+    // Invalid admin key fails with 401
     await expect(
-      handleUpdatePlayer(repo, 'p1', { number: 11 }, 'wrong-key', 'real-key'),
+      handleUpdatePlayer(repo, 'p1', { number: 11 }, 'wrong-key', 'real-key', { clientIp: '1.1.1.1', limiter }),
     ).rejects.toMatchObject({ statusCode: 401 })
     expect(repo.updatePlayer).not.toHaveBeenCalled()
 
+    // Public user without admin key can edit once
+    const publicEdit = await handleUpdatePlayer(repo, 'p1', { number: 11 }, undefined, 'real-key', {
+      clientIp: '1.1.1.1',
+      limiter,
+    })
+    expect(publicEdit.status).toBe(200)
+
+    // Second public edit from same IP within cooldown is blocked (429)
+    await expect(
+      handleUpdatePlayer(repo, 'p1', { number: 12 }, undefined, 'real-key', { clientIp: '1.1.1.1', limiter }),
+    ).rejects.toMatchObject({ statusCode: 429 })
+
+    // Admin bypasses rate limit completely
+    const adminEdit = await handleUpdatePlayer(repo, 'p1', { number: 12 }, 'real-key', 'real-key', {
+      clientIp: '1.1.1.1',
+      limiter,
+    })
+    expect(adminEdit.status).toBe(200)
+
+    // DELETE remains strictly admin-only
     await expect(
       handleDeletePlayer(repo, 'p1', 'any-key', ''),
     ).rejects.toMatchObject({ statusCode: 503 })
     expect(repo.deletePlayer).not.toHaveBeenCalled()
-
-    const updated = await handleUpdatePlayer(repo, 'p1', { number: 11 }, 'real-key', 'real-key')
-    expect(updated.status).toBe(200)
-    expect(repo.updatePlayer).toHaveBeenCalledWith('p1', { number: 11 })
 
     const deleted = await handleDeletePlayer(repo, 'p1', 'real-key', 'real-key')
     expect(deleted.status).toBe(200)

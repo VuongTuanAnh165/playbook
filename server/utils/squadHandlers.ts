@@ -10,6 +10,7 @@ import {
 import { assertAdminHeader } from './adminAuth'
 import { getFirestoreDb, type FirebaseServerConfig } from './firebaseAdmin'
 import { throwApiError } from './httpError'
+import { getSharedSquadWriteLimiter, resolveIsAdmin, type WriteLimiter } from './rateLimiter'
 import { createFirestoreSquadStore, createSquadRepo, type SquadRepo } from './squadRepo'
 
 export interface HandlerResult<T> {
@@ -97,10 +98,26 @@ export async function handleGetSquad(
   }
 }
 
+export interface WriteAccessContext {
+  adminHeader?: string
+  expectedAdminSecret?: string
+  clientIp?: string
+  limiter?: WriteLimiter
+}
+
+function enforceWriteAccess(ctx: WriteAccessContext | undefined, label: string): void {
+  if (!ctx) return
+  if (resolveIsAdmin(ctx.adminHeader, ctx.expectedAdminSecret)) return
+  const limiter = ctx.limiter ?? getSharedSquadWriteLimiter()
+  limiter.consume(ctx.clientIp ?? 'unknown', label)
+}
+
 export async function handleCreatePlayer(
   repo: SquadRepo,
   rawBody: unknown,
+  access?: WriteAccessContext,
 ): Promise<HandlerResult<Awaited<ReturnType<SquadRepo['createPlayer']>>>> {
+  enforceWriteAccess(access, 'thêm/sửa cầu thủ')
   const input = parseOrThrow(CreatePlayerSchema, rawBody, 'Thông tin cầu thủ chưa hợp lệ.')
   const result = await repo.createPlayer(input)
   return {
@@ -116,8 +133,12 @@ export async function handleUpdatePlayer(
   rawBody: unknown,
   adminHeader: string | undefined,
   expectedAdminSecret: string | undefined,
+  access?: Omit<WriteAccessContext, 'adminHeader' | 'expectedAdminSecret'>,
 ): Promise<HandlerResult<Awaited<ReturnType<SquadRepo['updatePlayer']>>>> {
-  assertAdminHeader(adminHeader, expectedAdminSecret)
+  enforceWriteAccess(
+    { adminHeader, expectedAdminSecret, clientIp: access?.clientIp, limiter: access?.limiter },
+    'thêm/sửa cầu thủ',
+  )
   const id = playerId?.trim()
   if (!id) throwApiError(400, 'INVALID_ID', 'Thiếu mã cầu thủ.')
 
@@ -151,7 +172,9 @@ export async function handleDeletePlayer(
 export async function handleUpdateLineup(
   repo: SquadRepo,
   rawBody: unknown,
+  access?: WriteAccessContext,
 ): Promise<HandlerResult<Awaited<ReturnType<SquadRepo['updateLineup']>>>> {
+  enforceWriteAccess(access, 'đổi đội hình')
   const parsed = parseOrThrow(LineupUpdateSchema, rawBody, 'Đội hình không hợp lệ.')
   const squad = await repo.updateLineup(parsed.slots)
   return {

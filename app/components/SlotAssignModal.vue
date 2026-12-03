@@ -41,10 +41,17 @@ watch(
 const slotMeta = computed(() => (props.targetSlot ? getSlotMeta(props.targetSlot) : null))
 const currentOccupantId = computed(() => (props.targetSlot ? props.lineup[props.targetSlot] : null))
 
+const availablePlayers = computed(() =>
+  props.players.filter((p) => {
+    const assigned = findAssignedSlot(props.lineup, p.id)
+    return !assigned || assigned === props.targetSlot
+  }),
+)
+
 const filteredPlayers = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return props.players
-  return props.players.filter(
+  if (!q) return availablePlayers.value
+  return availablePlayers.value.filter(
     (p) =>
       p.name.toLowerCase().includes(q)
       || p.nickname.toLowerCase().includes(q)
@@ -134,7 +141,13 @@ const filteredPlayers = computed(() => {
 
         <div class="flex-1 overflow-y-auto p-4">
           <div v-if="filteredPlayers.length === 0" class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-ink-muted">
-            {{ players.length === 0 ? 'Chưa có cầu thủ nào — bấm "Thêm mới" để đăng ký ngay.' : 'Không tìm thấy cầu thủ phù hợp.' }}
+            {{
+              players.length === 0
+                ? 'Chưa có cầu thủ nào — bấm "Thêm mới" để đăng ký ngay.'
+                : availablePlayers.length === 0
+                  ? 'Tất cả cầu thủ hiện đã được xếp vào các vị trí khác trên sân.'
+                  : 'Không tìm thấy cầu thủ phù hợp.'
+            }}
           </div>
 
           <ul v-else class="space-y-2">

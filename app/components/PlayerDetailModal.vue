@@ -182,7 +182,6 @@ watch(
                 Gỡ khỏi sân
               </button>
               <button
-                v-if="adminUnlocked"
                 type="button"
                 data-action-edit
                 class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
