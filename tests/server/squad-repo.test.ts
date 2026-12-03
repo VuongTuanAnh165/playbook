@@ -180,4 +180,31 @@ describe('createSquadRepo', () => {
 
     await expect(repo.updatePlayer('nope', { number: 12 })).rejects.toMatchObject({ statusCode: 404 })
   })
+
+  it('bypasses stale warm cache when getSquad is called with a higher minVersion', async () => {
+    const store = createInMemoryStore()
+    const repo1 = createSquadRepo(store)
+    const repo2 = createSquadRepo(store)
+
+    // Warm up repo1 at version 1
+    const first = await repo1.getSquad()
+    expect(first.version).toBe(1)
+
+    // repo2 (another serverless instance) mutates store to version 2
+    await repo2.createPlayer({
+      name: 'Hải Yến',
+      nickname: '',
+      number: 11,
+      preferredPosition: 'AM',
+      dominantFoot: 'right',
+      strengths: [],
+      bio: '',
+      avatar: '',
+    })
+
+    // Without minVersion, warm cache on repo1 still serves v1
+    expect((await repo1.getSquad()).version).toBe(1)
+    // With minVersion=2 (from ?v=2), repo1 bypasses stale warm cache and reads v2
+    expect((await repo1.getSquad(2)).version).toBe(2)
+  })
 })

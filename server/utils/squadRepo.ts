@@ -39,7 +39,7 @@ export interface SquadStore {
 
 export interface SquadRepo {
   getMeta: () => Promise<SquadMeta>
-  getSquad: () => Promise<SquadSnapshot>
+  getSquad: (minVersion?: number) => Promise<SquadSnapshot>
   createPlayer: (input: CreatePlayerInput) => Promise<{ player: Player; squad: SquadSnapshot }>
   updatePlayer: (id: string, patch: UpdatePlayerInput) => Promise<{ player: Player; squad: SquadSnapshot }>
   deletePlayer: (id: string) => Promise<SquadSnapshot>
@@ -149,9 +149,11 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
       return initialized.meta
     },
 
-    async getSquad(): Promise<SquadSnapshot> {
+    async getSquad(minVersion?: number): Promise<SquadSnapshot> {
       const cached = squadCache.get()
-      if (cached) return cached
+      if (cached && (!minVersion || cached.version >= minVersion)) {
+        return cached
+      }
 
       const nowIso = new Date().toISOString()
       const [metaExisting, lineupExisting, rawPlayers] = await Promise.all([

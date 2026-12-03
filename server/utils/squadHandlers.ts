@@ -59,11 +59,17 @@ export async function handleGetSquad(
   repo: SquadRepo,
   versionParam: string | undefined,
 ): Promise<HandlerResult<Awaited<ReturnType<SquadRepo['getSquad']>>>> {
-  const squad = await repo.getSquad()
+  const hasVersionParam = versionParam !== undefined && versionParam !== ''
+  const requestedVersion = hasVersionParam ? Number(versionParam) : undefined
+  const minVersion =
+    requestedVersion !== undefined && Number.isInteger(requestedVersion) && requestedVersion > 0
+      ? requestedVersion
+      : undefined
 
-  if (versionParam !== undefined && versionParam !== '') {
-    const requestedVersion = Number(versionParam)
-    if (Number.isInteger(requestedVersion) && requestedVersion === squad.version) {
+  const squad = await repo.getSquad(minVersion)
+
+  if (hasVersionParam) {
+    if (minVersion !== undefined && minVersion === squad.version) {
       return {
         status: 200,
         headers: {
