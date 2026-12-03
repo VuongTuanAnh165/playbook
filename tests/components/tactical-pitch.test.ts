@@ -46,12 +46,55 @@ describe('TacticalPitch & PlayerDetailModal', () => {
     expect(wrapper.emitted('selectEmptySlot')?.[0]).toEqual(['GK'])
   })
 
-  it('renders player details safely as plain text and closes on Escape or close button', async () => {
+  it('supports zoom in/out/reset between 100% and 200% and toggles fullscreen safely', async () => {
+    const wrapper = mount(TacticalPitch, {
+      props: {
+        lineup: createEmptyLineup(),
+        players: [],
+        showControls: true,
+      },
+    })
+
+    const zoomIn = wrapper.get('button[aria-label="Phóng to sân bóng"]')
+    const zoomOut = wrapper.get('button[aria-label="Thu nhỏ sân bóng"]')
+    const zoomReset = wrapper.get('button[data-zoom-reset]')
+    const canvas = wrapper.get('[data-pitch-canvas]')
+
+    expect(zoomReset.text()).toContain('100%')
+    expect(canvas.attributes('style')).toContain('width: 100%')
+
+    await zoomIn.trigger('click')
+    expect(zoomReset.text()).toContain('125%')
+    expect(canvas.attributes('style')).toContain('width: 125%')
+
+    // Click zoomIn 5 more times — must clamp at 200%
+    for (let i = 0; i < 5; i++) await zoomIn.trigger('click')
+    expect(zoomReset.text()).toContain('200%')
+
+    await zoomOut.trigger('click')
+    expect(zoomReset.text()).toContain('175%')
+
+    await zoomReset.trigger('click')
+    expect(zoomReset.text()).toContain('100%')
+
+    const fsBtn = wrapper.get('button[data-fullscreen-toggle]')
+    expect(fsBtn.attributes('aria-pressed')).toBe('false')
+    await fsBtn.trigger('click')
+    expect(fsBtn.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-pitch-shell]').classes()).toContain('fixed')
+
+    await fsBtn.trigger('click')
+    expect(fsBtn.attributes('aria-pressed')).toBe('false')
+  })
+
+  it('renders player details safely as plain text and emits quick slot actions', async () => {
     const wrapper = mount(PlayerDetailModal, {
       props: {
         open: true,
         player: samplePlayer,
         assignedSlot: 'ST',
+        canManageSlot: true,
+        adminUnlocked: true,
       },
       global: {
         stubs: {
@@ -65,6 +108,15 @@ describe('TacticalPitch & PlayerDetailModal', () => {
     expect(dialog.text()).toContain('Nguyễn Thảo Vy')
     expect(dialog.text()).toContain('<img src=x onerror=alert(1)>')
     expect(dialog.find('img[src="x"]').exists()).toBe(false)
+
+    await wrapper.get('button[data-action-swap]').trigger('click')
+    expect(wrapper.emitted('swapSlot')?.[0]).toEqual(['ST'])
+
+    await wrapper.get('button[data-action-unassign]').trigger('click')
+    expect(wrapper.emitted('unassignSlot')?.[0]).toEqual(['ST'])
+
+    await wrapper.get('button[data-action-edit]').trigger('click')
+    expect(wrapper.emitted('editPlayer')?.[0]).toEqual([samplePlayer])
 
     await wrapper.get('button[aria-label="Đóng thông tin cầu thủ"]').trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)

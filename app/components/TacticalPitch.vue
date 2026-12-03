@@ -1,17 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { FORMATION_2121, type FormationSlot } from '#shared/constants/formation'
 import type { LineupSlots, Player } from '#shared/types/playbook'
 import { getPlayerDisplayName, getPlayerInitials } from '~/utils/playerDisplay'
+
+const MIN_ZOOM = 100
+const MAX_ZOOM = 200
+const ZOOM_STEP = 25
 
 const props = withDefaults(
   defineProps<{
     lineup: LineupSlots
     players: Player[]
     interactiveEmpty?: boolean
+    showControls?: boolean
   }>(),
   {
     interactiveEmpty: true,
+    showControls: true,
   },
 )
 
@@ -19,6 +25,9 @@ const emit = defineEmits<{
   selectPlayer: [player: Player, slot: FormationSlot]
   selectEmptySlot: [slot: FormationSlot]
 }>()
+
+const zoom = ref(100)
+const isFullscreen = ref(false)
 
 const playerMap = computed(() => {
   const map = new Map<string, Player>()
@@ -36,6 +45,58 @@ const slotCards = computed(() =>
   }),
 )
 
+function zoomIn(): void {
+  zoom.value = Math.min(MAX_ZOOM, zoom.value + ZOOM_STEP)
+}
+
+function zoomOut(): void {
+  zoom.value = Math.max(MIN_ZOOM, zoom.value - ZOOM_STEP)
+}
+
+function resetZoom(): void {
+  zoom.value = MIN_ZOOM
+}
+
+async function toggleFullscreen(): Promise<void> {
+  const next = !isFullscreen.value
+  isFullscreen.value = next
+
+  if (typeof document === 'undefined') return
+  try {
+    if (next) {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen()
+      }
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen()
+    }
+  } catch {
+    // Fallback cleanly to CSS viewport fullscreen (e.g. iOS Safari)
+  }
+}
+
+function handleNativeFullscreenChange(): void {
+  if (typeof document !== 'undefined' && !document.fullscreenElement && isFullscreen.value) {
+    isFullscreen.value = false
+  }
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && isFullscreen.value) {
+    isFullscreen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('fullscreenchange', handleNativeFullscreenChange)
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('fullscreenchange', handleNativeFullscreenChange)
+  window.removeEventListener('keydown', handleKeydown)
+})
+
 function handleSlotClick(slot: FormationSlot, player: Player | null): void {
   if (player) {
     emit('selectPlayer', player, slot)
@@ -48,124 +109,215 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
 </script>
 
 <template>
-  <div class="relative w-full aspect-[1000/620] overflow-hidden rounded-2xl border-2 border-emerald-950/30 bg-turf-dark shadow-xl select-none">
-    <!-- Horizontal 7v7 Football Pitch SVG -->
-    <svg
-      viewBox="0 0 1000 620"
-      class="absolute inset-0 h-full w-full"
-      aria-hidden="true"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <pattern id="turf-stripes" width="125" height="620" patternUnits="userSpaceOnUse">
-          <rect x="0" y="0" width="62.5" height="620" fill="#0f5132" />
-          <rect x="62.5" y="0" width="62.5" height="620" fill="#146c43" />
-        </pattern>
-      </defs>
-      <rect x="0" y="0" width="1000" height="620" fill="url(#turf-stripes)" />
-
-      <!-- Outer pitch markings -->
-      <g fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3">
-        <rect x="28" y="24" width="944" height="572" rx="6" />
-        <line x1="500" y1="24" x2="500" y2="596" />
-        <circle cx="500" cy="310" r="74" />
-        <circle cx="500" cy="310" r="5" fill="rgba(255,255,255,0.85)" />
-
-        <!-- Left penalty area & goal (GK side) -->
-        <rect x="28" y="165" width="132" height="290" />
-        <rect x="28" y="232" width="52" height="156" />
-        <rect x="10" y="262" width="18" height="96" stroke-width="3" />
-        <circle cx="118" cy="310" r="4" fill="rgba(255,255,255,0.85)" />
-        <path d="M 160 245 A 68 68 0 0 1 160 375" />
-
-        <!-- Right penalty area & goal (Attack side) -->
-        <rect x="840" y="165" width="132" height="290" />
-        <rect x="920" y="232" width="52" height="156" />
-        <rect x="972" y="262" width="18" height="96" stroke-width="3" />
-        <circle cx="882" cy="310" r="4" fill="rgba(255,255,255,0.85)" />
-        <path d="M 840 245 A 68 68 0 0 0 840 375" />
-
-        <!-- Corner arcs -->
-        <path d="M 28 42 A 18 18 0 0 0 46 24" />
-        <path d="M 954 24 A 18 18 0 0 0 972 42" />
-        <path d="M 46 596 A 18 18 0 0 0 28 578" />
-        <path d="M 972 578 A 18 18 0 0 0 954 596" />
-      </g>
-    </svg>
-
-    <!-- Attack direction hint -->
+  <div
+    data-pitch-shell
+    :class="
+      isFullscreen
+        ? 'fixed inset-0 z-40 flex flex-col justify-center bg-slate-950/95 p-2 select-none sm:p-5'
+        : 'relative w-full overflow-hidden rounded-2xl border-2 border-emerald-950/30 bg-turf-dark shadow-xl select-none'
+    "
+  >
+    <!-- Floating Zoom & Fullscreen Controls -->
     <div
-      class="pointer-events-none absolute top-2.5 right-4 hidden items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/90 sm:flex"
-      aria-hidden="true"
+      v-if="showControls"
+      class="absolute top-2.5 left-2.5 z-20 flex items-center gap-1 rounded-xl border border-white/15 bg-slate-950/80 p-1 text-white shadow-lg backdrop-blur-xs"
     >
-      <span>Hướng tấn công</span>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path d="M5 12h14m-6-6 6 6-6 6" />
-      </svg>
+      <button
+        type="button"
+        aria-label="Thu nhỏ sân bóng"
+        :disabled="zoom <= MIN_ZOOM"
+        class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-40"
+        @click="zoomOut"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        data-zoom-reset
+        aria-label="Đặt lại tỷ lệ 100%"
+        class="inline-flex min-h-11 min-w-12 cursor-pointer items-center justify-center rounded-lg px-2 font-display text-xs font-bold tracking-wider text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        @click="resetZoom"
+      >
+        {{ zoom }}%
+      </button>
+
+      <button
+        type="button"
+        aria-label="Phóng to sân bóng"
+        :disabled="zoom >= MAX_ZOOM"
+        class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-40"
+        @click="zoomIn"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+
+      <span class="mx-0.5 h-6 w-px bg-white/20" aria-hidden="true" />
+
+      <button
+        type="button"
+        data-fullscreen-toggle
+        :aria-pressed="isFullscreen"
+        :aria-label="isFullscreen ? 'Thu gọn sân bóng' : 'Mở toàn màn hình sân bóng'"
+        class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        @click="toggleFullscreen"
+      >
+        <svg
+          v-if="!isFullscreen"
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+        </svg>
+        <svg
+          v-else
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+        </svg>
+      </button>
     </div>
 
-    <!-- 7 Tactical Nodes -->
-    <button
-      v-for="{ meta, player } in slotCards"
-      :key="meta.slot"
-      type="button"
-      :data-slot="meta.slot"
-      :style="{ left: `${meta.x}%`, top: `${meta.y}%` }"
-      :aria-label="
-        player
-          ? `${meta.slot} (${meta.label}): ${player.name}, số áo ${player.number}. Bấm để xem chi tiết.`
-          : `${meta.slot} (${meta.label}): Chưa có cầu thủ. Bấm để gán vào đội hình.`
-      "
-      class="group absolute z-10 flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-xl p-0.5 transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
-      @click="handleSlotClick(meta.slot, player)"
+    <!-- Scrollable Pitch Stage -->
+    <div
+      class="w-full overflow-auto"
+      :class="isFullscreen ? 'mx-auto max-h-full max-w-[1400px] rounded-2xl border-2 border-emerald-900/50 shadow-2xl' : ''"
     >
-      <template v-if="player">
-        <div class="relative">
-          <div
-            class="flex size-10 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-md sm:size-13"
-            :class="meta.slot === 'GK' ? 'bg-gk-amber text-white' : 'bg-team-crimson text-white'"
-          >
-            <img
-              v-if="player.avatar"
-              :src="player.avatar"
-              :alt="player.name"
-              width="52"
-              height="52"
-              class="size-full object-cover"
-            >
-            <span v-else class="font-display text-sm font-bold tracking-wider sm:text-base">
-              {{ getPlayerInitials(player.name) }}
-            </span>
-          </div>
-          <span
-            class="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full border border-white bg-ink px-1 py-0.5 font-display text-[11px] font-bold leading-none text-white shadow"
-          >
-            {{ player.number }}
-          </span>
-        </div>
-
-        <div class="mt-1 flex items-center gap-1 rounded-full bg-slate-950/85 px-2 py-0.5 text-white shadow-sm">
-          <span class="hidden text-[10px] font-semibold uppercase tracking-wide text-amber-300 sm:inline">
-            {{ meta.slot }}
-          </span>
-          <span class="max-w-[70px] truncate text-[10px] font-medium leading-tight sm:max-w-[104px] sm:text-xs">
-            {{ getPlayerDisplayName(player) }}
-          </span>
-        </div>
-      </template>
-
-      <template v-else>
-        <div
-          class="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-emerald-950/60 text-white shadow-sm transition-colors group-hover:bg-emerald-950/85 sm:size-12"
+      <div
+        data-pitch-canvas
+        :style="{ width: `${zoom}%` }"
+        class="relative aspect-[1000/620] min-w-full bg-turf-dark"
+      >
+        <!-- Horizontal 7v7 Football Pitch SVG -->
+        <svg
+          viewBox="0 0 1000 620"
+          class="absolute inset-0 h-full w-full"
+          aria-hidden="true"
+          preserveAspectRatio="none"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
+          <defs>
+            <pattern id="turf-stripes" width="125" height="620" patternUnits="userSpaceOnUse">
+              <rect x="0" y="0" width="62.5" height="620" fill="#0f5132" />
+              <rect x="62.5" y="0" width="62.5" height="620" fill="#146c43" />
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="1000" height="620" fill="url(#turf-stripes)" />
+
+          <g fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="3">
+            <rect x="28" y="24" width="944" height="572" rx="6" />
+            <line x1="500" y1="24" x2="500" y2="596" />
+            <circle cx="500" cy="310" r="74" />
+            <circle cx="500" cy="310" r="5" fill="rgba(255,255,255,0.85)" />
+
+            <rect x="28" y="165" width="132" height="290" />
+            <rect x="28" y="232" width="52" height="156" />
+            <rect x="10" y="262" width="18" height="96" stroke-width="3" />
+            <circle cx="118" cy="310" r="4" fill="rgba(255,255,255,0.85)" />
+            <path d="M 160 245 A 68 68 0 0 1 160 375" />
+
+            <rect x="840" y="165" width="132" height="290" />
+            <rect x="920" y="232" width="52" height="156" />
+            <rect x="972" y="262" width="18" height="96" stroke-width="3" />
+            <circle cx="882" cy="310" r="4" fill="rgba(255,255,255,0.85)" />
+            <path d="M 840 245 A 68 68 0 0 0 840 375" />
+
+            <path d="M 28 42 A 18 18 0 0 0 46 24" />
+            <path d="M 954 24 A 18 18 0 0 0 972 42" />
+            <path d="M 46 596 A 18 18 0 0 0 28 578" />
+            <path d="M 972 578 A 18 18 0 0 0 954 596" />
+          </g>
+        </svg>
+
+        <!-- Attack direction hint -->
+        <div
+          class="pointer-events-none absolute top-2.5 right-4 hidden items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/90 sm:flex"
+          aria-hidden="true"
+        >
+          <span>Hướng tấn công</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
           </svg>
         </div>
-        <span class="mt-1 rounded-full bg-emerald-950/80 px-2 py-0.5 text-[10px] font-semibold text-white/95 sm:text-xs">
-          {{ meta.slot }}
-        </span>
-      </template>
-    </button>
+
+        <!-- 7 Tactical Nodes -->
+        <button
+          v-for="{ meta, player } in slotCards"
+          :key="meta.slot"
+          type="button"
+          :data-slot="meta.slot"
+          :style="{ left: `${meta.x}%`, top: `${meta.y}%` }"
+          :aria-label="
+            player
+              ? `${meta.slot} (${meta.label}): ${player.name}, số áo ${player.number}. Bấm để xem chi tiết.`
+              : `${meta.slot} (${meta.label}): Chưa có cầu thủ. Bấm để gán vào đội hình.`
+          "
+          class="group absolute z-10 flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-xl p-0.5 transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+          @click="handleSlotClick(meta.slot, player)"
+        >
+          <template v-if="player">
+            <div class="relative">
+              <div
+                class="flex size-10 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-md sm:size-13"
+                :class="meta.slot === 'GK' ? 'bg-gk-amber text-white' : 'bg-team-crimson text-white'"
+              >
+                <img
+                  v-if="player.avatar"
+                  :src="player.avatar"
+                  :alt="player.name"
+                  width="52"
+                  height="52"
+                  class="size-full object-cover"
+                >
+                <span v-else class="font-display text-sm font-bold tracking-wider sm:text-base">
+                  {{ getPlayerInitials(player.name) }}
+                </span>
+              </div>
+              <span
+                class="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full border border-white bg-ink px-1 py-0.5 font-display text-[11px] font-bold leading-none text-white shadow"
+              >
+                {{ player.number }}
+              </span>
+            </div>
+
+            <div class="mt-1 flex items-center gap-1 rounded-full bg-slate-950/85 px-2 py-0.5 text-white shadow-sm">
+              <span class="hidden text-[10px] font-semibold uppercase tracking-wide text-amber-300 sm:inline">
+                {{ meta.slot }}
+              </span>
+              <span class="max-w-[70px] truncate text-[10px] font-medium leading-tight sm:max-w-[104px] sm:text-xs">
+                {{ getPlayerDisplayName(player) }}
+              </span>
+            </div>
+          </template>
+
+          <template v-else>
+            <div
+              class="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-emerald-950/60 text-white shadow-sm transition-colors group-hover:bg-emerald-950/85 sm:size-12"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </div>
+            <span class="mt-1 rounded-full bg-emerald-950/80 px-2 py-0.5 text-[10px] font-semibold text-white/95 sm:text-xs">
+              {{ meta.slot }}
+            </span>
+          </template>
+        </button>
+      </div>
+    </div>
   </div>
 </template>

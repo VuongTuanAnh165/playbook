@@ -1,5 +1,13 @@
 <script setup lang="ts">
-const route = useRoute()
+import { useState } from '#imports'
+
+const drawerOpen = useState<boolean>('playbook-drawer-open', () => false)
+const addPlayerSignal = useState<number>('playbook-add-player-signal', () => 0)
+const { squad } = useSquadStore()
+
+function openAddPlayer(): void {
+  addPlayerSignal.value++
+}
 </script>
 
 <template>
@@ -20,38 +28,38 @@ const route = useRoute()
           <p class="font-display text-lg font-bold tracking-wide text-ink leading-none">
             PLAYBOOK 7V7
           </p>
-          <p class="mt-0.5 text-xs text-ink-muted truncate">
+          <p class="mt-0.5 truncate text-xs text-ink-muted">
             Sơ đồ 2-1-2-1 bóng đá nữ
           </p>
         </div>
       </NuxtLink>
 
-      <nav aria-label="Điều hướng chính" class="flex items-center gap-1.5 sm:gap-2">
-        <NuxtLink
-          to="/"
-          class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turf-dark"
-          :class="route.path === '/' ? 'bg-turf-dark text-white shadow-xs' : 'text-ink-muted hover:bg-slate-100 hover:text-ink'"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <circle cx="12" cy="12" r="2.5" />
-          </svg>
-          <span>Sân đấu</span>
-        </NuxtLink>
-
-        <NuxtLink
-          to="/setup"
-          class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turf-dark"
-          :class="route.path.startsWith('/setup') ? 'bg-team-crimson text-white shadow-xs' : 'text-ink-muted hover:bg-slate-100 hover:text-ink'"
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-ink transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turf-dark sm:text-sm"
+          @click="drawerOpen = true"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
-            <path d="M22 11h-6m3-3v6" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
-          <span>Cấu hình</span>
-        </NuxtLink>
-      </nav>
+          <span>Đội hình ({{ squad.players.length }})</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-team-crimson px-3.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-team-crimson-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-team-crimson sm:text-sm"
+          @click="openAddPlayer"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span class="hidden sm:inline">Thêm cầu thủ</span>
+          <span class="sm:hidden">Thêm</span>
+        </button>
+      </div>
     </div>
   </header>
 </template>

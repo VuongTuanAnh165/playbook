@@ -9,14 +9,25 @@ import {
   getSlotMeta,
 } from '~/utils/playerDisplay'
 
-const props = defineProps<{
-  open: boolean
-  player: Player | null
-  assignedSlot: FormationSlot | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    player: Player | null
+    assignedSlot: FormationSlot | null
+    canManageSlot?: boolean
+    adminUnlocked?: boolean
+  }>(),
+  {
+    canManageSlot: false,
+    adminUnlocked: false,
+  },
+)
 
 const emit = defineEmits<{
   close: []
+  swapSlot: [slot: FormationSlot]
+  unassignSlot: [slot: FormationSlot]
+  editPlayer: [player: Player]
 }>()
 
 const closeBtnRef = ref<HTMLButtonElement | null>(null)
@@ -150,7 +161,37 @@ watch(
             </p>
           </div>
 
-          <div class="flex justify-end pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                v-if="canManageSlot && assignedSlot"
+                type="button"
+                data-action-swap
+                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 text-xs font-semibold text-turf-dark transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turf-dark"
+                @click="emit('swapSlot', assignedSlot)"
+              >
+                Đổi người
+              </button>
+              <button
+                v-if="canManageSlot && assignedSlot"
+                type="button"
+                data-action-unassign
+                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                @click="emit('unassignSlot', assignedSlot)"
+              >
+                Gỡ khỏi sân
+              </button>
+              <button
+                v-if="adminUnlocked"
+                type="button"
+                data-action-edit
+                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                @click="emit('editPlayer', player)"
+              >
+                Sửa
+              </button>
+            </div>
+
             <button
               type="button"
               class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
