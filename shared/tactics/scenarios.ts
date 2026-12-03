@@ -344,7 +344,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
   const opps = OPP_DEFENDING_BASE
 
   if (zone === 'own-half') {
-    const receiver = pickRandom(['CM', 'LAM', 'RAM', 'ST'] as const, rng)
+    const receiver = pickRandom(['CM', 'LAM', 'RAM'] as const, rng)
     // Phương án A: LCB takes throw-in on left wing; RCB, CM, RAM shift left (smaller y than baseline 72, 50, 73)
     const p1: Record<FormationSlot, PitchPoint> = {
       GK: { x: 10, y: 46 },
@@ -353,7 +353,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
       CM: { x: 44, y: 32 },
       LAM: { x: 56, y: 16 },
       RAM: { x: 58, y: 54 },
-      ST: { x: 74, y: 34 },
+      ST: { x: 76, y: 42 },
     }
     const p2 = withOverrides(p1, {
       LCB: { x: 34, y: 18 },
@@ -362,11 +362,10 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
           ? { x: 48, y: 34 }
           : receiver === 'LAM'
             ? { x: 62, y: 16 }
-            : receiver === 'RAM'
-              ? { x: 62, y: 52 }
-              : { x: 80, y: 36 },
-      ST: receiver === 'ST' ? { x: 82, y: 38 } : { x: 84, y: 44 },
+            : { x: 62, y: 52 },
+      ST: { x: 80, y: 44 },
     })
+    const p3 = withOverrides(p2, { ST: { x: 85, y: 46 } })
 
     const steps: TacticStep[] = [
       {
@@ -379,77 +378,46 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
         ballHolder: 'LCB',
         arrows: [{ from: p1.LCB, to: p2[receiver], kind: 'pass' }],
       },
+      {
+        index: 1,
+        title: `Bước 2: ${receiver} nhận bóng từ biên`,
+        description: `${receiver} khống chế gọn và nhìn thấy ST đang bứt vào trung lộ.`,
+        players: p2,
+        opponents: opps,
+        ball: p2[receiver],
+        ballHolder: receiver,
+        arrows: [
+          { from: p2[receiver], to: p3.ST, kind: 'pass' },
+          { from: p2.ST, to: p3.ST, kind: 'run' },
+        ],
+      },
+      {
+        index: 2,
+        title: 'Bước 3: Chuyền tiếp cho ST',
+        description: `${receiver} chọc khe lên cho ST ở sát mép vòng cấm.`,
+        players: p3,
+        opponents: opps,
+        ball: p3.ST,
+        ballHolder: 'ST',
+        arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
+      },
+      {
+        index: 3,
+        title: 'Bước 4: ST sút ghi bàn!',
+        description: 'Pha phối hợp đá biên sân nhà kết thúc bằng bàn thắng đẹp mắt!',
+        players: p3,
+        opponents: opps,
+        ball: goalPt,
+        ballHolder: 'GOAL',
+        arrows: [],
+        isGoal: true,
+      },
     ]
-
-    if (receiver === 'ST') {
-      const pFinish = withOverrides(p2, { ST: { x: 90, y: 46 } })
-      steps.push(
-        {
-          index: 1,
-          title: 'Bước 2: Chuyền thẳng lên ST',
-          description: 'LCB đá biên dài dọc hành lang trái thẳng lên cho ST xoay người băng xuống.',
-          players: pFinish,
-          opponents: opps,
-          ball: pFinish.ST,
-          ballHolder: 'ST',
-          arrows: [{ from: pFinish.ST, to: goalPt, kind: 'shot' }],
-        },
-        {
-          index: 2,
-          title: 'Bước 3: ST dứt điểm ghi bàn!',
-          description: 'ST dứt điểm ngay vào khung thành đối phương.',
-          players: pFinish,
-          opponents: opps,
-          ball: goalPt,
-          ballHolder: 'GOAL',
-          arrows: [],
-          isGoal: true,
-        },
-      )
-    } else {
-      const p3 = withOverrides(p2, { ST: { x: 89, y: 46 } })
-      steps.push(
-        {
-          index: 1,
-          title: `Bước 2: ${receiver} nhận bóng từ biên`,
-          description: `${receiver} khống chế gọn và nhìn thấy ST đang bứt vào trung lộ.`,
-          players: p2,
-          opponents: opps,
-          ball: p2[receiver],
-          ballHolder: receiver,
-          arrows: [
-            { from: p2[receiver], to: p3.ST, kind: 'pass' },
-            { from: p2.ST, to: p3.ST, kind: 'run' },
-          ],
-        },
-        {
-          index: 2,
-          title: 'Bước 3: Chuyền tiếp cho ST',
-          description: `${receiver} chọc khe lên cho ST ở sát mép vòng cấm.`,
-          players: p3,
-          opponents: opps,
-          ball: p3.ST,
-          ballHolder: 'ST',
-          arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
-        },
-        {
-          index: 3,
-          title: 'Bước 4: ST sút ghi bàn!',
-          description: 'Pha phối hợp đá biên sân nhà kết thúc bằng bàn thắng đẹp mắt!',
-          players: p3,
-          opponents: opps,
-          ball: goalPt,
-          ballHolder: 'GOAL',
-          arrows: [],
-          isGoal: true,
-        },
-      )
-    }
 
     return {
       id: 'attack-throwin',
       title: 'Đá biên sân nhà — Cánh trái',
-      summary: 'LCB đá biên trái, khối RCB-CM-RAM dịch sang trái hỗ trợ trước khi đưa bóng lên ST ghi bàn.',
+      summary: 'LCB đá biên trái cho CM/LAM/RAM rồi mới đưa bóng lên ST dứt điểm ghi bàn.',
       forceShowOpponents: false,
       steps,
     }

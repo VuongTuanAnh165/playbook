@@ -58,6 +58,13 @@ describe('tactical scenario generator', () => {
     expect(ownLeft.steps[0]!.players.RAM.y).toBeLessThan(base.RAM.y)
     expect(ownLeft.steps.at(-1)?.isGoal).toBe(true)
 
+    // Even at high rng, own-half throw-in goes through RAM (never directly to ST)
+    const ownLeftHigh = generateTacticSequence(
+      { id: 'attack-throwin', side: 'left', throwInZone: 'own-half' },
+      makeSeqRng([0.99]),
+    )
+    expect(ownLeftHigh.steps.map((s) => s.ballHolder)).toEqual(['LCB', 'RAM', 'ST', 'GOAL'])
+
     // Opp-mid right: RAM at right wing, LCB/CM/LAM shift toward right (larger y)
     const midRight = generateTacticSequence(
       { id: 'attack-throwin', side: 'right', throwInZone: 'opp-mid' },
