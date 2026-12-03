@@ -105,11 +105,14 @@ export interface WriteAccessContext {
   limiter?: WriteLimiter
 }
 
-function enforceWriteAccess(ctx: WriteAccessContext | undefined, label: string): void {
-  if (!ctx) return
-  if (resolveIsAdmin(ctx.adminHeader, ctx.expectedAdminSecret)) return
+const PLAYER_EDIT_COOLDOWN_MS = 2 * 60 * 60 * 1000
+
+function enforceWriteAccess(ctx: WriteAccessContext | undefined, label: string): boolean {
+  if (!ctx) return true
+  if (resolveIsAdmin(ctx.adminHeader, ctx.expectedAdminSecret)) return true
   const limiter = ctx.limiter ?? getSharedSquadWriteLimiter()
   limiter.consume(ctx.clientIp ?? 'unknown', label)
+  return false
 }
 
 export async function handleCreatePlayer(
@@ -135,7 +138,7 @@ export async function handleUpdatePlayer(
   expectedAdminSecret: string | undefined,
   access?: Omit<WriteAccessContext, 'adminHeader' | 'expectedAdminSecret'>,
 ): Promise<HandlerResult<Awaited<ReturnType<SquadRepo['updatePlayer']>>>> {
-  enforceWriteAccess(
+  const isAdmin = enforceWriteAccess(
     { adminHeader, expectedAdminSecret, clientIp: access?.clientIp, limiter: access?.limiter },
     'thêm/sửa cầu thủ',
   )
@@ -143,7 +146,11 @@ export async function handleUpdatePlayer(
   if (!id) throwApiError(400, 'INVALID_ID', 'Thiếu mã cầu thủ.')
 
   const patch = parseOrThrow(UpdatePlayerSchema, rawBody, 'Thông tin cập nhật cầu thủ chưa hợp lệ.')
-  const result = await repo.updatePlayer(id, patch)
+  const result = await repo.updatePlayer(
+    id,
+    patch,
+    isAdmin ? undefined : { publicEditCooldownMs: PLAYER_EDIT_COOLDOWN_MS },
+  )
   return {
     status: 200,
     headers: { 'Cache-Control': 'no-store' },

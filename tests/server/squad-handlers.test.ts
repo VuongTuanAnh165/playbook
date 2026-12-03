@@ -120,6 +120,7 @@ describe('squad HTTP handlers', () => {
       limiter,
     })
     expect(adminEdit.status).toBe(200)
+    expect(repo.updatePlayer).toHaveBeenLastCalledWith('p1', { number: 12 }, undefined)
 
     // DELETE remains strictly admin-only
     await expect(

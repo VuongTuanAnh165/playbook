@@ -12,6 +12,7 @@ import {
 } from '#shared/types/playbook'
 import { createWarmCache } from './warmCache'
 import { throwApiError } from './httpError'
+import { formatWaitDuration } from './rateLimiter'
 
 export const PLAYBOOK_PLAYERS_COLLECTION = 'playbook_players'
 export const PLAYBOOK_CONFIG_COLLECTION = 'playbook_config'
@@ -37,11 +38,20 @@ export interface SquadStore {
   runTransaction: <T>(fn: (tx: SquadTx) => Promise<T>) => Promise<T>
 }
 
+export interface UpdatePlayerOptions {
+  /** When set (non-admin), blocks re-editing an already-edited player within this cooldown (ms) */
+  publicEditCooldownMs?: number
+}
+
 export interface SquadRepo {
   getMeta: () => Promise<SquadMeta>
   getSquad: (minVersion?: number) => Promise<SquadSnapshot>
   createPlayer: (input: CreatePlayerInput) => Promise<{ player: Player; squad: SquadSnapshot }>
-  updatePlayer: (id: string, patch: UpdatePlayerInput) => Promise<{ player: Player; squad: SquadSnapshot }>
+  updatePlayer: (
+    id: string,
+    patch: UpdatePlayerInput,
+    options?: UpdatePlayerOptions,
+  ) => Promise<{ player: Player; squad: SquadSnapshot }>
   deletePlayer: (id: string) => Promise<SquadSnapshot>
   updateLineup: (slots: LineupSlots) => Promise<SquadSnapshot>
 }
@@ -226,8 +236,8 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
     async updatePlayer(
       id: string,
       patch: UpdatePlayerInput,
+      options?: UpdatePlayerOptions,
     ): Promise<{ player: Player; squad: SquadSnapshot }> {
-      const nowIso = new Date().toISOString()
       const result = await store.runTransaction(async (tx) => {
         const [meta, lineup, existingPlayers] = await Promise.all([
           tx.getMeta(),
@@ -239,6 +249,25 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
         if (!current) {
           throwApiError(404, 'PLAYER_NOT_FOUND', 'Không tìm thấy cầu thủ cần cập nhật.')
         }
+
+        const nowMs = Date.now()
+        const cooldownMs = options?.publicEditCooldownMs ?? 0
+        if (cooldownMs > 0 && current.updatedAt !== current.createdAt) {
+          const lastEditedMs = Date.parse(current.updatedAt)
+          const elapsedMs = nowMs - lastEditedMs
+          if (Number.isFinite(lastEditedMs) && elapsedMs >= 0 && elapsedMs < cooldownMs) {
+            const waitMs = cooldownMs - elapsedMs
+            throwApiError(
+              429,
+              'PLAYER_EDIT_COOLDOWN',
+              `Hồ sơ cầu thủ này vừa được chỉnh sửa gần đây. Vui lòng thử lại sau ${formatWaitDuration(waitMs)} hoặc mở khóa Admin.`,
+              { retryAfterSeconds: Math.ceil(waitMs / 1000) },
+            )
+          }
+        }
+
+        const safeUpdatedMs = Math.max(nowMs, (Date.parse(current.createdAt) || 0) + 1)
+        const nowIso = new Date(safeUpdatedMs).toISOString()
 
         const updated: Player = {
           ...current,

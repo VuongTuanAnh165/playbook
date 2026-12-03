@@ -137,7 +137,7 @@ function submitAdmin(): void {
                 {{
                   adminUnlocked
                     ? 'Chế độ Admin đang mở (thêm/sửa/xóa không giới hạn).'
-                    : 'Giới hạn công khai: tối đa 2 lần thêm/sửa hoặc đổi đội hình mỗi 2 giờ. Nhập mã Admin để bỏ giới hạn & xóa:'
+                    : 'Giới hạn công khai: mỗi người tối đa 2 lần/2 giờ và mỗi cầu thủ sau khi sửa sẽ khóa 2 giờ. Nhập mã Admin để bỏ giới hạn & xóa:'
                 }}
               </span>
 

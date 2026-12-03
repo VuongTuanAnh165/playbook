@@ -135,6 +135,33 @@ describe('createSquadRepo', () => {
     expect(updated.version).toBe(3)
   })
 
+  it('enforces per-player public edit cooldown after first edit across all IPs unless admin', async () => {
+    const store = createInMemoryStore()
+    const repo = createSquadRepo(store)
+    const { player } = await repo.createPlayer({
+      name: 'Minh Anh',
+      nickname: '',
+      number: 14,
+      preferredPosition: 'CM',
+      dominantFoot: 'right',
+      strengths: [],
+      bio: '',
+      avatar: '',
+    })
+
+    // First public edit after creation succeeds
+    await repo.updatePlayer(player.id, { number: 15 }, { publicEditCooldownMs: 2 * 60 * 60 * 1000 })
+
+    // Second public edit within cooldown fails with 429 regardless of IP
+    await expect(
+      repo.updatePlayer(player.id, { number: 16 }, { publicEditCooldownMs: 2 * 60 * 60 * 1000 }),
+    ).rejects.toMatchObject({ statusCode: 429, data: { code: 'PLAYER_EDIT_COOLDOWN' } })
+
+    // Admin edit (no publicEditCooldownMs) always succeeds
+    const adminUpdated = await repo.updatePlayer(player.id, { number: 16 })
+    expect(adminUpdated.player.number).toBe(16)
+  })
+
   it('atomically clears assigned slot when deleting a player and throws 404 if missing', async () => {
     const store = createInMemoryStore()
     const repo = createSquadRepo(store)
