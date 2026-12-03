@@ -2,7 +2,14 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { FORMATION_2121, type FormationSlot } from '#shared/constants/formation'
 import type { LineupSlots, Player } from '#shared/types/playbook'
-import { getPlayerDisplayName, getPlayerInitials } from '~/utils/playerDisplay'
+import SimulationOverlaySvg from '~/components/SimulationOverlaySvg.vue'
+import SimulationToolbar from '~/components/SimulationToolbar.vue'
+import { useTacticSimulation } from '~/composables/useTacticSimulation'
+import {
+  getPlayerDisplayName,
+  getPlayerInitials,
+  getSlotBadgeClass,
+} from '~/utils/playerDisplay'
 
 const MIN_ZOOM = 100
 const MAX_ZOOM = 200
@@ -14,10 +21,12 @@ const props = withDefaults(
     players: Player[]
     interactiveEmpty?: boolean
     showControls?: boolean
+    showSimulation?: boolean
   }>(),
   {
     interactiveEmpty: true,
     showControls: true,
+    showSimulation: true,
   },
 )
 
@@ -28,6 +37,7 @@ const emit = defineEmits<{
 
 const zoom = ref(100)
 const isFullscreen = ref(false)
+const sim = useTacticSimulation()
 
 const playerMap = computed(() => {
   const map = new Map<string, Player>()
@@ -41,7 +51,11 @@ const slotCards = computed(() =>
   FORMATION_2121.map((meta) => {
     const playerId = props.lineup[meta.slot]
     const player = playerId ? (playerMap.value.get(playerId) ?? null) : null
-    return { meta, player }
+    const stepPoint = sim.activeMode.value === 'scenario' ? sim.currentStep.value?.players[meta.slot] : null
+    const pos = stepPoint ?? { x: meta.x, y: meta.y }
+    const isBallHolder =
+      sim.activeMode.value === 'scenario' && sim.currentStep.value?.ballHolder === meta.slot
+    return { meta, player, pos, isBallHolder }
   }),
 )
 
@@ -110,14 +124,27 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('fullscreenchange', handleNativeFullscreenChange)
   window.removeEventListener('keydown', handleKeydown)
+  sim.cleanup()
 })
 
+function handleSimTrigger(): void {
+  sim.menuOpen.value = !sim.menuOpen.value
+}
+
 function handleSlotClick(slot: FormationSlot, player: Player | null): void {
+  if (sim.activeMode.value === 'zones') {
+    sim.selectZoneSlot(slot)
+    return
+  }
+
   if (player) {
+    if (sim.isPlaying.value) sim.pause()
     emit('selectPlayer', player, slot)
     return
   }
+
   if (props.interactiveEmpty) {
+    if (sim.isPlaying.value) sim.pause()
     emit('selectEmptySlot', slot)
   }
 }
@@ -129,10 +156,10 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
     :class="
       isFullscreen
         ? 'fixed inset-0 z-40 flex flex-col overflow-hidden bg-slate-950 p-2 select-none sm:p-4'
-        : 'relative w-full overflow-hidden rounded-2xl border-2 border-emerald-950/30 bg-turf-dark shadow-xl select-none'
+        : 'relative flex w-full flex-col overflow-hidden rounded-2xl border-2 border-emerald-950/30 bg-turf-dark shadow-xl select-none'
     "
   >
-    <!-- Floating Zoom & Fullscreen Controls -->
+    <!-- Floating Zoom & Fullscreen Controls (Top-Left) -->
     <div
       v-if="showControls"
       class="absolute top-2.5 left-2.5 z-20 flex items-center gap-1 rounded-xl border border-white/15 bg-slate-950/80 p-1 text-white shadow-lg backdrop-blur-xs"
@@ -208,6 +235,27 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
       </button>
     </div>
 
+    <!-- Floating Simulation Trigger (Top-Right, works inside Fullscreen too) -->
+    <div v-if="showSimulation" class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+      <button
+        type="button"
+        data-sim-trigger
+        :aria-expanded="sim.menuOpen.value"
+        class="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-bold shadow-lg backdrop-blur-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        :class="
+          sim.activeMode.value !== 'idle' || sim.menuOpen.value
+            ? 'border-amber-300 bg-amber-400 text-slate-950 hover:bg-amber-300'
+            : 'border-white/20 bg-slate-950/80 text-white hover:bg-slate-900'
+        "
+        @click="handleSimTrigger"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <polygon points="6 3 20 12 6 21 6 3" />
+        </svg>
+        <span>{{ sim.activeMode.value !== 'idle' ? 'Chiến thuật' : 'Mô phỏng' }}</span>
+      </button>
+    </div>
+
     <!-- Scrollable Pitch Stage -->
     <div
       data-pitch-stage
@@ -264,11 +312,19 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
             <path d="M 46 596 A 18 18 0 0 0 28 578" />
             <path d="M 972 578 A 18 18 0 0 0 954 596" />
           </g>
+
+          <!-- Tactical Simulation Overlays (Zones, Pass/Run Arrows, Opponents, Ball) -->
+          <SimulationOverlaySvg
+            :mode="sim.activeMode.value"
+            :selected-zone-slot="sim.selectedZoneSlot.value"
+            :step="sim.currentStep.value"
+            :show-opponents="sim.effectiveShowOpponents.value"
+          />
         </svg>
 
-        <!-- Attack direction hint -->
+        <!-- Attack direction hint (bottom-right subtle so it never overlaps top-right trigger) -->
         <div
-          class="pointer-events-none absolute top-2.5 right-4 hidden items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/90 sm:flex"
+          class="pointer-events-none absolute right-4 bottom-2.5 hidden items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-medium text-white/90 sm:flex"
           aria-hidden="true"
         >
           <span>Hướng tấn công</span>
@@ -277,26 +333,29 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
           </svg>
         </div>
 
-        <!-- 7 Tactical Nodes -->
+        <!-- 7 Tactical Nodes (Real Player OR Default Tactical Marker during Simulation) -->
         <button
-          v-for="{ meta, player } in slotCards"
+          v-for="{ meta, player, pos, isBallHolder } in slotCards"
           :key="meta.slot"
           type="button"
           :data-slot="meta.slot"
-          :style="{ left: `${meta.x}%`, top: `${meta.y}%` }"
+          :style="{ left: `${pos.x}%`, top: `${pos.y}%` }"
           :aria-label="
             player
-              ? `${meta.slot} (${meta.label}): ${player.name}, số áo ${player.number}. Bấm để xem chi tiết.`
-              : `${meta.slot} (${meta.label}): Chưa có cầu thủ. Bấm để gán vào đội hình.`
+              ? `${meta.slot} (${meta.label}): ${player.name}, số áo ${player.number}.`
+              : `${meta.slot} (${meta.label}): Chưa có cầu thủ.`
           "
-          class="group absolute z-10 flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-xl p-0.5 transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+          class="group absolute z-10 flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-xl p-0.5 transition-[left,top,transform] duration-700 ease-out hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
           @click="handleSlotClick(meta.slot, player)"
         >
           <template v-if="player">
             <div class="relative">
               <div
                 class="flex size-10 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-md sm:size-13"
-                :class="meta.slot === 'GK' ? 'bg-gk-amber text-white' : 'bg-team-crimson text-white'"
+                :class="[
+                  meta.slot === 'GK' ? 'bg-gk-amber text-white' : 'bg-team-crimson text-white',
+                  isBallHolder ? 'ring-4 ring-amber-300' : '',
+                ]"
               >
                 <img
                   v-if="player.avatar"
@@ -327,6 +386,25 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
             </div>
           </template>
 
+          <!-- Default Tactical Token when slot is empty during Simulation -->
+          <template v-else-if="sim.activeMode.value !== 'idle'">
+            <div
+              class="flex size-10 items-center justify-center rounded-full border-2 border-white shadow-md sm:size-12"
+              :class="[
+                getSlotBadgeClass(meta.slot),
+                isBallHolder ? 'ring-4 ring-amber-300' : '',
+              ]"
+            >
+              <span class="font-display text-xs font-bold tracking-wider sm:text-sm">
+                {{ meta.slot }}
+              </span>
+            </div>
+            <span class="mt-1 hidden rounded-full bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-white/95 sm:inline">
+              {{ meta.label }}
+            </span>
+          </template>
+
+          <!-- Empty + Slot Button in Idle Mode -->
           <template v-else>
             <div
               class="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-emerald-950/60 text-white shadow-sm transition-colors group-hover:bg-emerald-950/85 sm:size-12"
@@ -342,5 +420,36 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
         </button>
       </div>
     </div>
+
+    <!-- Bottom Simulation Controls / Zone Legend / Narrative Caption (stays inside Fullscreen!) -->
+    <SimulationToolbar
+      v-if="showSimulation"
+      :active-mode="sim.activeMode.value"
+      :selected-tactic="sim.selectedTactic.value"
+      :side="sim.side.value"
+      :throw-in-zone="sim.throwInZone.value"
+      :show-opponents="sim.showOpponents.value"
+      :effective-show-opponents="sim.effectiveShowOpponents.value"
+      :force-opponents="Boolean(sim.sequence.value?.forceShowOpponents)"
+      :selected-zone-slot="sim.selectedZoneSlot.value"
+      :current-step="sim.currentStep.value"
+      :total-steps="sim.sequence.value?.steps.length ?? 0"
+      :step-index="sim.currentStepIndex.value"
+      :is-playing="sim.isPlaying.value"
+      :playback-speed="sim.playbackSpeed.value"
+      :menu-open="sim.menuOpen.value"
+      @select-tactic="sim.selectTactic"
+      @exit="sim.exitSimulation"
+      @set-side="sim.setSide"
+      @set-throw-in-zone="sim.setThrowInZone"
+      @toggle-opponents="sim.toggleOpponents"
+      @select-zone-slot="sim.selectZoneSlot"
+      @toggle-play="sim.togglePlay"
+      @prev="sim.prevStep"
+      @next="sim.nextStep"
+      @replay="sim.replayRandom"
+      @set-speed="sim.setSpeed"
+      @toggle-menu="sim.menuOpen.value = !sim.menuOpen.value"
+    />
   </div>
 </template>

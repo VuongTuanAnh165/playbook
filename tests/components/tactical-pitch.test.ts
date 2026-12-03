@@ -135,4 +135,44 @@ describe('TacticalPitch & PlayerDetailModal', () => {
     await dialog.trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('close')).toHaveLength(2)
   })
+
+  it('runs tactical simulation and activity zones inside pitch shell including fullscreen', async () => {
+    const wrapper = mount(TacticalPitch, {
+      props: {
+        lineup: createEmptyLineup(),
+        players: [],
+        showControls: true,
+        showSimulation: true,
+      },
+    })
+
+    // Open simulation menu from inside pitch shell
+    await wrapper.get('button[data-sim-trigger]').trigger('click')
+    expect(wrapper.find('button[data-tactic-option="attack-buildup"]').exists()).toBe(true)
+
+    // Choose Attack Build-up -> empty slots render default tactical badges and move from static 2-1-2-1
+    await wrapper.get('button[data-tactic-option="attack-buildup"]').trigger('click')
+    expect(wrapper.find('[data-simulation-ball]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Bước 1')
+
+    // Works inside Fullscreen at 100% with zero scroll
+    await wrapper.get('button[data-fullscreen-toggle]').trigger('click')
+    expect(wrapper.get('[data-pitch-shell]').classes()).toContain('fixed')
+    expect(wrapper.get('[data-pitch-stage]').classes()).toContain('overflow-hidden')
+    expect(wrapper.find('button[data-sim-play-toggle]').exists()).toBe(true)
+
+    // Switch to Activity Zones -> 7 ellipses + clicking CM focuses CM tip
+    await wrapper.findAll('button').find((b) => b.text().includes('Đổi bài'))?.trigger('click')
+    await wrapper.get('button[data-tactic-option="activity-zones"]').trigger('click')
+    expect(wrapper.findAll('[data-zone-slot]')).toHaveLength(7)
+
+    await wrapper.get('button[data-slot="CM"]').trigger('click')
+    expect(wrapper.text()).toContain('Trục giữa kết nối toàn đội')
+
+    // Exit restores static 2-1-2-1 coordinates and empty + button
+    await wrapper.get('button[data-sim-exit]').trigger('click')
+    expect(wrapper.get('button[data-slot="ST"]').attributes('style')).toContain('left: 88%')
+    await wrapper.get('button[data-slot="GK"]').trigger('click')
+    expect(wrapper.emitted('selectEmptySlot')?.[0]).toEqual(['GK'])
+  })
 })
