@@ -59,7 +59,7 @@ export const FORMATION_2121: readonly FormationSlotMeta[] = [
     slot: 'ST',
     label: 'Tiền đạo cắm',
     shortHint: 'Làm tường, chạy chỗ và dứt điểm',
-    x: 78,
+    x: 72,
     y: 50,
   },
 ] as const

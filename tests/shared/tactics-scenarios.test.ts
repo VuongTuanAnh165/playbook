@@ -118,7 +118,7 @@ describe('tactical scenario generator', () => {
       expect(seq.steps.at(-1)?.isGoal).toBe(true)
       for (const step of seq.steps) {
         expect(step.opponents).toHaveLength(7)
-        expect(step.players.ST.x).toBeGreaterThanOrEqual(78)
+        expect(step.players.ST.x).toBeGreaterThanOrEqual(72)
         for (const slot of FORMATION_SLOTS) {
           expect(step.players[slot].x).toBeGreaterThanOrEqual(2)
           expect(step.players[slot].x).toBeLessThanOrEqual(98)

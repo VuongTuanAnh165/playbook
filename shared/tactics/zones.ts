@@ -65,7 +65,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   ST: {
     slot: 'ST',
     color: '#dc2626',
-    cx: 77,
+    cx: 72,
     cy: 50,
     rx: 16,
     ry: 26,

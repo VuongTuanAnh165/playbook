@@ -33,7 +33,7 @@ describe('TacticalPitch & PlayerDetailModal', () => {
     expect(buttons).toHaveLength(7)
 
     const stButton = wrapper.get('button[data-slot="ST"]')
-    expect(stButton.attributes('style')).toContain('left: 78%')
+    expect(stButton.attributes('style')).toContain('left: 72%')
     expect(stButton.attributes('style')).toContain('top: 50%')
     expect(stButton.text()).toContain('9')
     expect(stButton.text()).toContain('Vy Sóc')
@@ -171,7 +171,7 @@ describe('TacticalPitch & PlayerDetailModal', () => {
 
     // Exit restores static 2-1-2-1 coordinates and empty + button
     await wrapper.get('button[data-sim-exit]').trigger('click')
-    expect(wrapper.get('button[data-slot="ST"]').attributes('style')).toContain('left: 78%')
+    expect(wrapper.get('button[data-slot="ST"]').attributes('style')).toContain('left: 72%')
     await wrapper.get('button[data-slot="GK"]').trigger('click')
     expect(wrapper.emitted('selectEmptySlot')?.[0]).toEqual(['GK'])
   })

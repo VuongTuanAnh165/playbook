@@ -174,7 +174,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
       CM: { x: 44, y: 50 },
       LAM: { x: 63, y: 22 },
       RAM: { x: 63, y: 78 },
-      ST: { x: 78, y: 50 },
+      ST: { x: 72, y: 50 },
     })
     const p2 = withOverrides(p1, {
       LCB: { x: 35, y: 26 },
@@ -182,13 +182,13 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
       CM: { x: 53, y: 50 },
       LAM: { x: 72, y: 22 },
       RAM: { x: 72, y: 78 },
-      ST: { x: 82, y: 47 },
+      ST: { x: 77, y: 47 },
     })
     const p3 = withOverrides(p2, {
       CM: { x: 58, y: 50 },
       LAM: { x: 76, y: 28 },
       RAM: { x: 76, y: 72 },
-      ST: { x: 85, y: 48 },
+      ST: { x: 81, y: 48 },
     })
     const goalPt: PitchPoint = { x: 98, y: 50 }
     const opps = shiftOpponents({
@@ -261,7 +261,7 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
     CM: { x: 45, y: 50 + cbSideOffset / 2 },
     LAM: { x: 63, y: 24 },
     RAM: { x: 63, y: 76 },
-    ST: { x: 78, y: 50 },
+    ST: { x: 72, y: 50 },
   })
   const p2 = withOverrides(p1, {
     [firstTarget]: { x: 34, y: firstTarget === 'LCB' ? 24 : 76 },
@@ -276,10 +276,10 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
         : secondTarget === 'LAM'
           ? { x: 72, y: 22 }
           : { x: 72, y: 78 },
-    ST: { x: 82, y: secondTarget === 'LAM' ? 42 : secondTarget === 'RAM' ? 58 : 50 },
+    ST: { x: 77, y: secondTarget === 'LAM' ? 42 : secondTarget === 'RAM' ? 58 : 50 },
   })
   const p4 = withOverrides(p3, {
-    ST: { x: 85, y: 48 },
+    ST: { x: 81, y: 48 },
   })
   const goalPt: PitchPoint = { x: 98, y: 50 }
   const opps = shiftOpponents({
@@ -367,7 +367,7 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
       CM: { x: 44, y: 32 },
       LAM: { x: 56, y: 16 },
       RAM: { x: 58, y: 54 },
-      ST: { x: 76, y: 42 },
+      ST: { x: 72, y: 42 },
     }
     const p2 = withOverrides(p1, {
       LCB: { x: 34, y: 18 },
@@ -377,9 +377,9 @@ function buildAttackThrowInLeft(zone: ThrowInZone, rng: () => number): TacticSeq
           : receiver === 'LAM'
             ? { x: 62, y: 16 }
             : { x: 62, y: 52 },
-      ST: { x: 80, y: 44 },
+      ST: { x: 76, y: 44 },
     })
-    const p3 = withOverrides(p2, { ST: { x: 85, y: 46 } })
+    const p3 = withOverrides(p2, { ST: { x: 81, y: 46 } })
 
     const steps: TacticStep[] = [
       {
@@ -642,11 +642,11 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 48, y: 50 },
     LAM: { x: 64, y: 26 },
     RAM: { x: 64, y: 74 },
-    ST: { x: 78, y: 50 },
+    ST: { x: 72, y: 50 },
   }
   const s1Opp = shiftOpponents(
     {
-      o1: { x: 92, y: 50 },
+      o1: { x: 94, y: 50 },
       o2: { x: 76, y: 28 },
       o3: { x: 76, y: 72 },
       o4: { x: 60, y: 50 },
@@ -664,7 +664,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 34, y: 46 },
     LAM: { x: 42, y: 24 },
     RAM: { x: 44, y: 66 },
-    ST: { x: 78, y: 50 },
+    ST: { x: 72, y: 50 },
   }
   const s2Opp = shiftOpponents(
     {
@@ -683,7 +683,7 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 28, y: 48 },
     LAM: { x: 34, y: 28 },
     RAM: { x: 36, y: 66 },
-    ST: { x: 78, y: 50 },
+    ST: { x: 72, y: 50 },
   }
   const s4Players: Record<FormationSlot, PitchPoint> = {
     GK: { x: 8, y: 50 },
@@ -692,8 +692,9 @@ function buildDefenseOpen(): TacticSequence {
     CM: { x: 42, y: 44 },
     LAM: { x: 56, y: 28 },
     RAM: { x: 52, y: 68 },
-    ST: { x: 78, y: 50 },
+    ST: { x: 72, y: 50 },
   }
+  const s5Players = withOverrides(s4Players, { ST: { x: 80, y: 46 } })
   const s3Opp = shiftOpponents(
     {
       o5: { x: 32, y: 22 },
@@ -755,25 +756,25 @@ function buildDefenseOpen(): TacticSequence {
         ball: s4Players.LAM,
         ballHolder: 'LAM',
         arrows: [
-          { from: s4Players.LAM, to: { x: 85, y: 46 }, kind: 'pass' },
-          { from: s4Players.ST, to: { x: 85, y: 46 }, kind: 'run' },
+          { from: s4Players.LAM, to: s5Players.ST, kind: 'pass' },
+          { from: s4Players.ST, to: s5Players.ST, kind: 'run' },
         ],
       },
       {
         index: 4,
         title: 'Bước 5: ST chạy chỗ nhận bóng mở góc sút',
         description: 'ST thoát xuống mép vòng cấm khống chế gọn và tung cú dứt điểm ngay.',
-        players: withOverrides(s4Players, { ST: { x: 85, y: 46 } }),
+        players: s5Players,
         opponents: s3Opp,
-        ball: { x: 85, y: 46 },
+        ball: s5Players.ST,
         ballHolder: 'ST',
-        arrows: [{ from: { x: 85, y: 46 }, to: { x: 98, y: 50 }, kind: 'shot' }],
+        arrows: [{ from: s5Players.ST, to: { x: 98, y: 50 }, kind: 'shot' }],
       },
       {
         index: 5,
         title: 'Bước 6: ST sút ghi bàn!',
         description: 'Pha phản công sắc bén sau khi phòng ngự kín kẽ giúp đội nhà ghi bàn thắng đẹp mắt!',
-        players: withOverrides(s4Players, { ST: { x: 85, y: 46 } }),
+        players: s5Players,
         opponents: s3Opp,
         ball: { x: 98, y: 50 },
         ballHolder: 'GOAL',
@@ -792,12 +793,12 @@ function buildDefenseCornerLeft(): TacticSequence {
     CM: { x: 18, y: 45 },
     LAM: { x: 10, y: 16 },
     RAM: { x: 13, y: 63 },
-    ST: { x: 78, y: 48 },
+    ST: { x: 72, y: 48 },
   }
   const opps: OpponentToken[] = [
-    { id: 'o1', label: 'Đ1', x: 88, y: 50 },
-    { id: 'o2', label: 'Đ2', x: 44, y: 42 },
-    { id: 'o3', label: 'Đ3', x: 42, y: 62 },
+    { id: 'o1', label: 'Đ1', x: 94, y: 50 },
+    { id: 'o2', label: 'Đ2', x: 54, y: 42 },
+    { id: 'o3', label: 'Đ3', x: 52, y: 60 },
     { id: 'o4', label: 'Đ4', x: 22, y: 44 },
     { id: 'o5', label: 'Đ5', x: 4, y: 5 },
     { id: 'o6', label: 'Đ6', x: 15, y: 64 },
@@ -814,8 +815,9 @@ function buildDefenseCornerLeft(): TacticSequence {
   const s4Players = withOverrides(s3Players, {
     CM: { x: 38, y: 38 },
     LAM: { x: 52, y: 26 },
-    ST: { x: 78, y: 48 },
+    ST: { x: 72, y: 48 },
   })
+  const s5Players = withOverrides(s4Players, { ST: { x: 80, y: 45 } })
 
   return {
     id: 'defense-corner',
@@ -866,25 +868,25 @@ function buildDefenseCornerLeft(): TacticSequence {
         ball: s4Players.LAM,
         ballHolder: 'LAM',
         arrows: [
-          { from: s4Players.LAM, to: { x: 85, y: 45 }, kind: 'pass' },
-          { from: s4Players.ST, to: { x: 85, y: 45 }, kind: 'run' },
+          { from: s4Players.LAM, to: s5Players.ST, kind: 'pass' },
+          { from: s4Players.ST, to: s5Players.ST, kind: 'run' },
         ],
       },
       {
         index: 4,
         title: 'Bước 5: ST băng vào đối mặt khung thành',
         description: 'ST thoát xuống nhận bóng trước vòng cấm đối thủ và vung chân dứt điểm.',
-        players: withOverrides(s4Players, { ST: { x: 85, y: 45 } }),
+        players: s5Players,
         opponents: opps,
-        ball: { x: 85, y: 45 },
+        ball: s5Players.ST,
         ballHolder: 'ST',
-        arrows: [{ from: { x: 85, y: 45 }, to: { x: 98, y: 50 }, kind: 'shot' }],
+        arrows: [{ from: s5Players.ST, to: { x: 98, y: 50 }, kind: 'shot' }],
       },
       {
         index: 5,
         title: 'Bước 6: ST dứt điểm ghi bàn!',
         description: 'Từ tình huống chống phạt góc thành công, đội nhà chuyển trạng thái ghi bàn gọn gàng!',
-        players: withOverrides(s4Players, { ST: { x: 85, y: 45 } }),
+        players: s5Players,
         opponents: opps,
         ball: { x: 98, y: 50 },
         ballHolder: 'GOAL',
@@ -903,10 +905,10 @@ function buildDefenseThrowInLeft(): TacticSequence {
     CM: { x: 38, y: 28 },
     LAM: { x: 38, y: 14 },
     RAM: { x: 40, y: 56 },
-    ST: { x: 78, y: 44 },
+    ST: { x: 72, y: 44 },
   }
   const opps: OpponentToken[] = [
-    { id: 'o1', label: 'Đ1', x: 88, y: 50 },
+    { id: 'o1', label: 'Đ1', x: 94, y: 50 },
     { id: 'o2', label: 'Đ2', x: 60, y: 32 },
     { id: 'o3', label: 'Đ3', x: 56, y: 66 },
     { id: 'o4', label: 'Đ4', x: 44, y: 28 },
@@ -926,8 +928,9 @@ function buildDefenseThrowInLeft(): TacticSequence {
   const s4Players = withOverrides(s3Players, {
     CM: { x: 48, y: 30 },
     LAM: { x: 60, y: 24 },
-    ST: { x: 78, y: 44 },
+    ST: { x: 72, y: 44 },
   })
+  const s5Players = withOverrides(s4Players, { ST: { x: 80, y: 47 } })
 
   return {
     id: 'defense-throwin',
@@ -963,30 +966,30 @@ function buildDefenseThrowInLeft(): TacticSequence {
         index: 2,
         title: 'Bước 3: LAM dẫn bóng lên tầm chuyền đẹp',
         description: 'LAM vượt qua vạch giữa sân, chọc khe theo đà ST di chuyển thoát xuống nhận bóng.',
-        players: s3Players,
+        players: s4Players,
         opponents: opps,
         ball: s4Players.LAM,
         ballHolder: 'LAM',
         arrows: [
-          { from: s4Players.LAM, to: { x: 85, y: 47 }, kind: 'pass' },
-          { from: s4Players.ST, to: { x: 85, y: 47 }, kind: 'run' },
+          { from: s4Players.LAM, to: s5Players.ST, kind: 'pass' },
+          { from: s4Players.ST, to: s5Players.ST, kind: 'run' },
         ],
       },
       {
         index: 3,
         title: 'Bước 4: ST chạy chỗ nhận bóng dứt điểm',
         description: 'ST băng lên nhận đường chuyền chuẩn cự ly từ LAM và tung cú sút về phía khung thành.',
-        players: withOverrides(s4Players, { ST: { x: 85, y: 47 } }),
+        players: s5Players,
         opponents: opps,
-        ball: { x: 85, y: 47 },
+        ball: s5Players.ST,
         ballHolder: 'ST',
-        arrows: [{ from: { x: 85, y: 47 }, to: { x: 98, y: 50 }, kind: 'shot' }],
+        arrows: [{ from: s5Players.ST, to: { x: 98, y: 50 }, kind: 'shot' }],
       },
       {
         index: 4,
         title: 'Bước 5: ST sút ghi bàn!',
         description: 'Cướp bóng từ biên và kết thúc bằng bàn thắng cho đội nhà!',
-        players: withOverrides(s4Players, { ST: { x: 85, y: 47 } }),
+        players: s5Players,
         opponents: opps,
         ball: { x: 98, y: 50 },
         ballHolder: 'GOAL',
