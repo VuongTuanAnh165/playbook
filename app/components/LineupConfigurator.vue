@@ -92,7 +92,7 @@ function handleSave(): void {
           </span>
         </div>
         <p class="mt-0.5 text-xs text-ink-muted">
-          Chọn cầu thủ cho từng vị trí; người đã xếp ở vị trí khác sẽ được ẩn khỏi danh sách chọn.
+          Chọn cầu thủ cho từng vị trí; người đã xếp ở vị trí khác sẽ được ẩn khỏi danh sách. Lưu công khai tối đa 2 lần / 2 giờ (Admin không giới hạn).
         </p>
       </div>
 

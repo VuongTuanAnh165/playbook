@@ -75,7 +75,9 @@ export function useTacticSimulation() {
   function play(): void {
     if (!sequence.value) return
     if (currentStepIndex.value >= sequence.value.steps.length - 1) {
-      currentStepIndex.value = 0
+      // Pressing Play after a run finishes generates a fresh random branch automatically
+      rebuildAndPlay()
+      return
     }
     isPlaying.value = true
     scheduleNextStep()

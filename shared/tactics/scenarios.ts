@@ -697,6 +697,15 @@ function buildDefenseOpen(): TacticSequence {
     RAM: { x: 36, y: 66 },
     ST: { x: 78, y: 50 },
   }
+  const s4Players: Record<FormationSlot, PitchPoint> = {
+    GK: { x: 8, y: 50 },
+    LCB: { x: 26, y: 34 },
+    RCB: { x: 26, y: 64 },
+    CM: { x: 42, y: 44 },
+    LAM: { x: 56, y: 28 },
+    RAM: { x: 52, y: 68 },
+    ST: { x: 78, y: 50 },
+  }
   const s3Opp = shiftOpponents(
     {
       o5: { x: 32, y: 22 },
@@ -708,7 +717,7 @@ function buildDefenseOpen(): TacticSequence {
   return {
     id: 'defense-open',
     title: 'Phòng thủ bóng sống (Khối 2-1-2-1)',
-    summary: 'Khi đối thủ lên bóng, cả đội co cự ly hẹp lại để khóa trung lộ và ép họ ra biên.',
+    summary: 'Khi đối thủ lên bóng, cả đội co cự ly khóa trung lộ; cắt được bóng sẽ ban bật lên tuyến giữa rồi đẩy cho ST.',
     forceShowOpponents: true,
     steps: [
       {
@@ -737,14 +746,37 @@ function buildDefenseOpen(): TacticSequence {
       },
       {
         index: 2,
-        title: 'Bước 3: Cắt bóng & phong tỏa hướng sút',
-        description: 'LCB và CM khép kín tam giác trước vòng cấm, cắt đường chuyền vào cho Đ7 và giữ GK an toàn.',
+        title: 'Bước 3: Cắt bóng & ban bật thoát áp lực',
+        description: 'CM cắt gọn đường chuyền trước vòng cấm rồi ban bật ngắn lên cho LAM đang băng thoáng bên cánh.',
         players: s3Players,
         opponents: s3Opp,
         ball: s3Players.CM,
         ballHolder: 'CM',
-        arrows: [],
+        arrows: [
+          { from: s3Players.CM, to: s4Players.LAM, kind: 'pass' },
+          { from: s3Players.LAM, to: s4Players.LAM, kind: 'run' },
+        ],
         isIntercept: true,
+      },
+      {
+        index: 3,
+        title: 'Bước 4: Đưa bóng qua vạch giữa sân rồi chuyền ST',
+        description: 'LAM dẫn lên vạch giữa sân mở góc chuyền thuận lợi lên cho ST đang cắm sẵn ở tuyến trên.',
+        players: s4Players,
+        opponents: s3Opp,
+        ball: s4Players.LAM,
+        ballHolder: 'LAM',
+        arrows: [{ from: s4Players.LAM, to: s4Players.ST, kind: 'pass' }],
+      },
+      {
+        index: 4,
+        title: 'Bước 5: ST nhận bóng phản công',
+        description: 'ST nhận đường chuyền chuẩn cự ly ngay trước vòng cấm đối thủ để triển khai dứt điểm.',
+        players: s4Players,
+        opponents: s3Opp,
+        ball: s4Players.ST,
+        ballHolder: 'ST',
+        arrows: [],
       },
     ],
   }
@@ -774,14 +806,19 @@ function buildDefenseCornerLeft(): TacticSequence {
     RCB: { x: 12, y: 50 },
   })
   const s3Players = withOverrides(s2Players, {
+    CM: { x: 26, y: 42 },
+    LAM: { x: 38, y: 22 },
+  })
+  const s4Players = withOverrides(s3Players, {
+    CM: { x: 38, y: 38 },
+    LAM: { x: 52, y: 26 },
     ST: { x: 78, y: 48 },
-    LAM: { x: 22, y: 24 },
   })
 
   return {
     id: 'defense-corner',
     title: 'Phòng thủ phạt góc — Góc trái',
-    summary: 'LCB chốt cột gần, RCB kèm tiền đạo Đ7, LAM áp sát góc, CM khóa tuyến hai và ST luôn cắm cao nhất chờ phản công.',
+    summary: 'LCB phá bóng ở cột gần, ban bật ngắn qua CM/LAM dẫn lên giữa sân rồi mới chuyền cho ST đang cắm.',
     forceShowOpponents: true,
     steps: [
       {
@@ -796,22 +833,45 @@ function buildDefenseCornerLeft(): TacticSequence {
       },
       {
         index: 1,
-        title: 'Bước 2: Phá bóng ở cột gần',
-        description: 'Đối phương treo bóng vào trong, LCB chủ động băng ra cản phá dứt khoát trước khi Đ7 kịp chạm bóng.',
+        title: 'Bước 2: Cắt bóng ở cột gần & chuyền ngắn cho CM',
+        description: 'Đối phương treo bóng vào trong, LCB băng ra cắt bóng và chuyền ngắn an toàn cho CM thoát khỏi vòng cấm.',
         players: s2Players,
         opponents: opps,
         ball: s2Players.LCB,
         ballHolder: 'LCB',
-        arrows: [{ from: s2Players.LCB, to: s3Players.ST, kind: 'pass' }],
+        arrows: [{ from: s2Players.LCB, to: s3Players.CM, kind: 'pass' }],
         isIntercept: true,
       },
       {
         index: 2,
-        title: 'Bước 3: Giải vây lên cho ST phản công',
-        description: 'Bóng được phá thẳng lên phía trên nơi ST đang cắm sẵn để mở phản công.',
+        title: 'Bước 3: Ban bật qua tuyến giữa để dẫn lên',
+        description: 'CM nhận bóng, phối hợp nhanh ra cánh trái cho LAM dâng lên khu vực giữa sân.',
         players: s3Players,
         opponents: opps,
-        ball: s3Players.ST,
+        ball: s3Players.CM,
+        ballHolder: 'CM',
+        arrows: [
+          { from: s3Players.CM, to: s4Players.LAM, kind: 'pass' },
+          { from: s3Players.LAM, to: s4Players.LAM, kind: 'run' },
+        ],
+      },
+      {
+        index: 3,
+        title: 'Bước 4: Đẩy bóng thuận tầm lên ST',
+        description: 'Khi đã qua giữa sân, LAM chọc bóng lên cho ST đang cắm sẵn phía trên để phản công.',
+        players: s4Players,
+        opponents: opps,
+        ball: s4Players.LAM,
+        ballHolder: 'LAM',
+        arrows: [{ from: s4Players.LAM, to: s4Players.ST, kind: 'pass' }],
+      },
+      {
+        index: 4,
+        title: 'Bước 5: ST nhận bóng phản công',
+        description: 'ST giữ bóng trước vòng cấm đối thủ, hoàn tất pha thoát pressing từ tình huống phạt góc.',
+        players: s4Players,
+        opponents: opps,
+        ball: s4Players.ST,
         ballHolder: 'ST',
         arrows: [],
       },
@@ -844,14 +904,19 @@ function buildDefenseThrowInLeft(): TacticSequence {
     LCB: { x: 28, y: 20 },
   })
   const s3Players = withOverrides(s2Players, {
-    CM: { x: 42, y: 24 },
+    CM: { x: 44, y: 26 },
+    LAM: { x: 54, y: 22 },
+  })
+  const s4Players = withOverrides(s3Players, {
+    CM: { x: 48, y: 30 },
+    LAM: { x: 60, y: 24 },
     ST: { x: 78, y: 44 },
   })
 
   return {
     id: 'defense-throwin',
     title: 'Phòng thủ đá biên — Cánh trái',
-    summary: 'Tam giác LAM–CM–LCB khóa đường chuyền vào giữa, ép đối phương chuyền về hoặc cắt bóng.',
+    summary: 'Tam giác LAM–CM–LCB cắt bóng, ban bật ngắn lên nửa sân đối phương rồi mới chuyền cho ST.',
     forceShowOpponents: true,
     steps: [
       {
@@ -866,22 +931,35 @@ function buildDefenseThrowInLeft(): TacticSequence {
       },
       {
         index: 1,
-        title: 'Bước 2: Áp sát cắt đường chuyền',
-        description: 'Do góc vào giữa bị LAM che kín, đối phương chuyền vội cho Đ4 và bị CM áp sát cướp ngay.',
+        title: 'Bước 2: Áp sát cắt bóng & đập nhả với LAM',
+        description: 'CM cắt đường chuyền cho Đ4 rồi đập nhả nhanh sang LAM đang thoát lên dọc biên.',
         players: s2Players,
         opponents: opps,
-        ball: s3Players.CM,
+        ball: s2Players.CM,
         ballHolder: 'CM',
-        arrows: [{ from: s3Players.CM, to: s3Players.ST, kind: 'pass' }],
+        arrows: [
+          { from: s2Players.CM, to: s3Players.LAM, kind: 'pass' },
+          { from: s2Players.LAM, to: s3Players.LAM, kind: 'run' },
+        ],
         isIntercept: true,
       },
       {
         index: 2,
-        title: 'Bước 3: Chuyển sang tấn công',
-        description: 'CM thu hồi bóng thành công và đẩy ngay lên cho ST phía trên.',
+        title: 'Bước 3: LAM dẫn bóng lên tầm chuyền đẹp',
+        description: 'LAM vượt qua vạch giữa sân, mở góc chuyền thuận lợi lên cho ST đang cắm phía trên.',
         players: s3Players,
         opponents: opps,
-        ball: s3Players.ST,
+        ball: s4Players.LAM,
+        ballHolder: 'LAM',
+        arrows: [{ from: s4Players.LAM, to: s4Players.ST, kind: 'pass' }],
+      },
+      {
+        index: 3,
+        title: 'Bước 4: ST nhận bóng chuyển trạng thái',
+        description: 'ST nhận đường chuyền chuẩn cự ly từ LAM để triển khai tấn công.',
+        players: s4Players,
+        opponents: opps,
+        ball: s4Players.ST,
         ballHolder: 'ST',
         arrows: [],
       },

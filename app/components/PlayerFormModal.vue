@@ -189,6 +189,12 @@ function handleSubmit(): void {
         </div>
 
         <form class="space-y-4 p-5" @submit.prevent="handleSubmit">
+          <div class="rounded-xl border border-sky-200 bg-sky-50/80 px-3.5 py-2 text-xs leading-relaxed text-sky-950">
+            <strong>Lưu ý giới hạn chỉnh sửa:</strong> Mỗi người dùng công khai được thêm/sửa tối đa
+            <strong>2 lần trong 2 giờ</strong> (gợi ý AI tối đa 3 lần / 2 giờ) để bảo vệ dữ liệu đội.
+            Chế độ <strong>Admin</strong> được sửa không giới hạn.
+          </div>
+
           <div
             v-if="formError || serverError"
             role="alert"

@@ -39,6 +39,11 @@ describe('useTacticSimulation', () => {
     expect(sim.currentStepIndex.value).toBe(total - 2)
     sim.nextStep()
     expect(sim.currentStepIndex.value).toBe(total - 1)
+
+    // Pressing togglePlay at final step rebuilds & restarts from step 0
+    sim.togglePlay()
+    expect(sim.currentStepIndex.value).toBe(0)
+    expect(sim.isPlaying.value).toBe(true)
     sim.cleanup()
   })
 
