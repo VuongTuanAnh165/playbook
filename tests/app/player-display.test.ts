@@ -5,6 +5,7 @@ import {
   findAssignedSlot,
   getPlayerDisplayName,
   getPlayerInitials,
+  getSlotBadgeClass,
   pickNewerSnapshot,
 } from '~/utils/playerDisplay'
 
@@ -34,5 +35,15 @@ describe('playerDisplay helpers', () => {
     expect(pickNewerSnapshot(older, newer)?.version).toBe(5)
     expect(pickNewerSnapshot(newer, older)?.version).toBe(5)
     expect(pickNewerSnapshot(null, older)?.version).toBe(2)
+  })
+
+  it('maps formation slots to role-based badge colors (GK amber, CB blue, MF green, ST red)', () => {
+    expect(getSlotBadgeClass('GK')).toContain('bg-gk-amber')
+    expect(getSlotBadgeClass('LCB')).toContain('bg-blue-600')
+    expect(getSlotBadgeClass('RCB')).toContain('bg-blue-600')
+    expect(getSlotBadgeClass('CM')).toContain('bg-turf-dark')
+    expect(getSlotBadgeClass('LAM')).toContain('bg-turf-dark')
+    expect(getSlotBadgeClass('RAM')).toContain('bg-turf-dark')
+    expect(getSlotBadgeClass('ST')).toContain('bg-red-600')
   })
 })

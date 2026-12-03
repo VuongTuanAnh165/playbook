@@ -8,6 +8,7 @@ import {
   findAssignedSlot,
   getPlayerDisplayName,
   getPlayerInitials,
+  getSlotBadgeClass,
 } from '~/utils/playerDisplay'
 
 const route = useRoute()
@@ -330,7 +331,8 @@ async function confirmDeletePlayer(): Promise<void> {
           </span>
           <span
             v-if="findAssignedSlot(squad.lineup, player.id)"
-            class="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-turf-dark"
+            class="rounded-md px-1.5 py-0.5 text-[11px] font-bold"
+            :class="getSlotBadgeClass(findAssignedSlot(squad.lineup, player.id)!)"
           >
             {{ findAssignedSlot(squad.lineup, player.id) }}
           </span>

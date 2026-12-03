@@ -6,7 +6,7 @@ import {
   type FormationSlot,
 } from '#shared/constants/formation'
 import type { LineupSlots, Player } from '#shared/types/playbook'
-import { countAssignedSlots } from '~/utils/playerDisplay'
+import { countAssignedSlots, getSlotBadgeClass } from '~/utils/playerDisplay'
 
 const props = withDefaults(
   defineProps<{
@@ -113,8 +113,8 @@ function handleSave(): void {
         <div class="min-w-0 sm:w-44">
           <label :for="`slot-select-${meta.slot}`" class="flex items-center gap-2 text-sm font-bold text-ink">
             <span
-              class="inline-flex min-w-11 justify-center rounded-lg px-2 py-0.5 font-display text-xs font-bold text-white"
-              :class="meta.slot === 'GK' ? 'bg-gk-amber' : 'bg-turf-dark'"
+              class="inline-flex min-w-11 justify-center rounded-lg px-2 py-0.5 font-display text-xs font-bold"
+              :class="getSlotBadgeClass(meta.slot)"
             >
               {{ meta.slot }}
             </span>

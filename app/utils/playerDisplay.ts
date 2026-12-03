@@ -73,3 +73,17 @@ export function formatPreferredPosition(position: PreferredPosition): string {
 export function formatDominantFoot(foot: DominantFoot): string {
   return FOOT_LABELS[foot]
 }
+
+const SLOT_BADGE_CLASSES: Record<FormationSlot, string> = {
+  GK: 'bg-gk-amber text-white',
+  LCB: 'bg-blue-600 text-white',
+  RCB: 'bg-blue-600 text-white',
+  CM: 'bg-turf-dark text-white',
+  LAM: 'bg-turf-dark text-white',
+  RAM: 'bg-turf-dark text-white',
+  ST: 'bg-red-600 text-white',
+}
+
+export function getSlotBadgeClass(slot: FormationSlot): string {
+  return SLOT_BADGE_CLASSES[slot]
+}

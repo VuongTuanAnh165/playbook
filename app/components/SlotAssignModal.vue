@@ -6,6 +6,7 @@ import {
   findAssignedSlot,
   formatPreferredPosition,
   getPlayerInitials,
+  getSlotBadgeClass,
   getSlotMeta,
 } from '~/utils/playerDisplay'
 
@@ -70,8 +71,8 @@ const filteredPlayers = computed(() => {
           <div>
             <div class="flex items-center gap-2">
               <span
-                class="rounded-lg px-2 py-0.5 font-display text-xs font-bold text-white"
-                :class="targetSlot === 'GK' ? 'bg-gk-amber' : 'bg-turf-dark'"
+                class="rounded-lg px-2 py-0.5 font-display text-xs font-bold"
+                :class="getSlotBadgeClass(targetSlot)"
               >
                 {{ targetSlot }}
               </span>

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { LineupSlots, Player } from '#shared/types/playbook'
-import { findAssignedSlot, formatPreferredPosition, getPlayerInitials } from '~/utils/playerDisplay'
+import {
+  findAssignedSlot,
+  formatPreferredPosition,
+  getPlayerInitials,
+  getSlotBadgeClass,
+} from '~/utils/playerDisplay'
 
 const props = defineProps<{
   players: Player[]
@@ -89,7 +94,8 @@ const filteredPlayers = computed(() => {
               <span class="truncate text-sm font-semibold text-ink">{{ player.name }}</span>
               <span
                 v-if="findAssignedSlot(lineup, player.id)"
-                class="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-turf-dark"
+                class="rounded-md px-1.5 py-0.5 text-[11px] font-bold"
+                :class="getSlotBadgeClass(findAssignedSlot(lineup, player.id)!)"
               >
                 Đá chính: {{ findAssignedSlot(lineup, player.id) }}
               </span>
