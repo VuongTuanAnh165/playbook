@@ -109,19 +109,16 @@ describe('tactical scenario generator', () => {
     expect(rightCorner.steps.map((s) => s.ballHolder)).toEqual(['ST', 'RAM', 'GOAL'])
   })
 
-  it('generates all defense and transition scenarios with valid bounds and 7 opponents', () => {
-    const ids = ['defense-open', 'defense-corner', 'defense-throwin', 'counter-attack'] as const
+  it('generates all defense scenarios with valid bounds, 7 opponents, pinned ST, and ST goal finish', () => {
+    const ids = ['defense-open', 'defense-corner', 'defense-throwin'] as const
     for (const id of ids) {
       const seq = generateTacticSequence({ id, side: 'left' })
-      expect(seq.steps.length).toBeGreaterThanOrEqual(3)
-      if (id.startsWith('defense-')) {
-        expect(seq.forceShowOpponents).toBe(true)
-      }
+      expect(seq.steps.length).toBeGreaterThanOrEqual(5)
+      expect(seq.forceShowOpponents).toBe(true)
+      expect(seq.steps.at(-1)?.isGoal).toBe(true)
       for (const step of seq.steps) {
         expect(step.opponents).toHaveLength(7)
-        if (id.startsWith('defense-')) {
-          expect(step.players.ST.x).toBeGreaterThanOrEqual(78)
-        }
+        expect(step.players.ST.x).toBeGreaterThanOrEqual(78)
         for (const slot of FORMATION_SLOTS) {
           expect(step.players[slot].x).toBeGreaterThanOrEqual(2)
           expect(step.players[slot].x).toBeLessThanOrEqual(98)

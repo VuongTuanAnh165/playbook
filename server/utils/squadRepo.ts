@@ -255,8 +255,8 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
         if (cooldownMs > 0 && current.updatedAt !== current.createdAt) {
           const lastEditedMs = Date.parse(current.updatedAt)
           const elapsedMs = nowMs - lastEditedMs
-          if (Number.isFinite(lastEditedMs) && elapsedMs >= 0 && elapsedMs < cooldownMs) {
-            const waitMs = cooldownMs - elapsedMs
+          if (Number.isFinite(lastEditedMs) && elapsedMs < cooldownMs) {
+            const waitMs = Math.max(1000, cooldownMs - Math.max(0, elapsedMs))
             throwApiError(
               429,
               'PLAYER_EDIT_COOLDOWN',

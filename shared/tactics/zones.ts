@@ -129,11 +129,4 @@ export const TACTIC_CATALOG: readonly TacticScenarioOption[] = [
     description: 'Tạo tam giác áp sát khóa góc chuyền vào trung lộ khi đối phương đá biên.',
     supportsSide: true,
   },
-  {
-    id: 'counter-attack',
-    label: 'Phản công nhanh',
-    shortLabel: 'Phản công',
-    category: 'transition',
-    description: 'Đoạt bóng ở sân nhà và đẩy nhanh 3 nhịp xuống dứt điểm khi đối thủ dâng cao.',
-  },
 ] as const

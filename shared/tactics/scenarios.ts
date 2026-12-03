@@ -758,13 +758,24 @@ function buildDefenseOpen(): TacticSequence {
       },
       {
         index: 4,
-        title: 'Bước 5: ST nhận bóng phản công',
-        description: 'ST nhận đường chuyền chuẩn cự ly ngay trước vòng cấm đối thủ để triển khai dứt điểm.',
+        title: 'Bước 5: ST nhận bóng mở góc sút',
+        description: 'ST khống chế gọn trước vòng cấm đối thủ và tung cú dứt điểm ngay.',
         players: s4Players,
         opponents: s3Opp,
         ball: s4Players.ST,
         ballHolder: 'ST',
+        arrows: [{ from: s4Players.ST, to: { x: 98, y: 50 }, kind: 'shot' }],
+      },
+      {
+        index: 5,
+        title: 'Bước 6: ST sút ghi bàn!',
+        description: 'Pha phản công sắc bén sau khi phòng ngự kín kẽ giúp đội nhà ghi bàn thắng đẹp mắt!',
+        players: s4Players,
+        opponents: s3Opp,
+        ball: { x: 98, y: 50 },
+        ballHolder: 'GOAL',
         arrows: [],
+        isGoal: true,
       },
     ],
   }
@@ -855,13 +866,24 @@ function buildDefenseCornerLeft(): TacticSequence {
       },
       {
         index: 4,
-        title: 'Bước 5: ST nhận bóng phản công',
-        description: 'ST giữ bóng trước vòng cấm đối thủ, hoàn tất pha thoát pressing từ tình huống phạt góc.',
+        title: 'Bước 5: ST nhận bóng đối mặt khung thành',
+        description: 'ST giữ bóng trước vòng cấm đối thủ và vung chân dứt điểm.',
         players: s4Players,
         opponents: opps,
         ball: s4Players.ST,
         ballHolder: 'ST',
+        arrows: [{ from: s4Players.ST, to: { x: 98, y: 50 }, kind: 'shot' }],
+      },
+      {
+        index: 5,
+        title: 'Bước 6: ST dứt điểm ghi bàn!',
+        description: 'Từ tình huống chống phạt góc thành công, đội nhà chuyển trạng thái ghi bàn gọn gàng!',
+        players: s4Players,
+        opponents: opps,
+        ball: { x: 98, y: 50 },
+        ballHolder: 'GOAL',
         arrows: [],
+        isGoal: true,
       },
     ],
   }
@@ -943,101 +965,21 @@ function buildDefenseThrowInLeft(): TacticSequence {
       },
       {
         index: 3,
-        title: 'Bước 4: ST nhận bóng chuyển trạng thái',
-        description: 'ST nhận đường chuyền chuẩn cự ly từ LAM để triển khai tấn công.',
+        title: 'Bước 4: ST nhận bóng dứt điểm',
+        description: 'ST nhận đường chuyền chuẩn cự ly từ LAM và tung cú sút về phía khung thành.',
         players: s4Players,
         opponents: opps,
         ball: s4Players.ST,
         ballHolder: 'ST',
-        arrows: [],
-      },
-    ],
-  }
-}
-
-function buildCounterAttack(rng: () => number): TacticSequence {
-  const wing = pickRandom(['LAM', 'RAM'] as const, rng)
-  const wingY = wing === 'LAM' ? 24 : 76
-  const opps = shiftOpponents({
-    o1: { x: 92, y: 50 },
-    o2: { x: 66, y: 30 },
-    o3: { x: 66, y: 70 },
-    o4: { x: 46, y: 48 },
-    o5: { x: 34, y: 28 },
-    o6: { x: 34, y: 72 },
-    o7: { x: 24, y: 50 },
-  })
-
-  const p1: Record<FormationSlot, PitchPoint> = {
-    GK: { x: 8, y: 50 },
-    LCB: { x: 22, y: 34 },
-    RCB: { x: 22, y: 66 },
-    CM: { x: 36, y: 50 },
-    LAM: { x: 52, y: 26 },
-    RAM: { x: 52, y: 74 },
-    ST: { x: 78, y: 48 },
-  }
-  const p2 = withOverrides(p1, {
-    [wing]: { x: 68, y: wingY },
-    ST: { x: 82, y: 48 },
-    CM: { x: 48, y: 50 },
-  })
-  const p3 = withOverrides(p2, {
-    [wing]: { x: 82, y: wingY },
-    ST: { x: 86, y: 48 },
-  })
-  const goalPt: PitchPoint = { x: 98, y: 50 }
-
-  return {
-    id: 'counter-attack',
-    title: `Phản công nhanh qua ${wing}`,
-    summary: `Đoạt bóng sân nhà → đẩy thẳng lên ${wing} bứt tốc 2 đấu 1 cùng ST rồi dứt điểm trước khi đối thủ kịp về.`,
-    forceShowOpponents: false,
-    steps: [
-      {
-        index: 0,
-        title: 'Bước 1: Đoạt bóng khi đối phương dâng cao',
-        description: `GK hoặc trung vệ cắt bóng thành công; ${wing} lập tức bứt tốc vào khoảng trống sau lưng hậu vệ đối phương.`,
-        players: p1,
-        opponents: opps,
-        ball: p1.LCB,
-        ballHolder: 'LCB',
-        arrows: [
-          { from: p1.LCB, to: p2[wing], kind: 'pass' },
-          { from: p1[wing], to: p2[wing], kind: 'run' },
-        ],
-        isIntercept: true,
+        arrows: [{ from: s4Players.ST, to: { x: 98, y: 50 }, kind: 'shot' }],
       },
       {
-        index: 1,
-        title: `Bước 2: ${wing} và ST tạo thế 2 đấu 1`,
-        description: `${wing} dẫn bóng tốc độ cao kéo hậu vệ cuối cùng của đối thủ ra biên, mở khoảng trống cho ST.`,
-        players: p2,
+        index: 4,
+        title: 'Bước 5: ST sút ghi bàn!',
+        description: 'Cướp bóng từ biên và kết thúc bằng bàn thắng cho đội nhà!',
+        players: s4Players,
         opponents: opps,
-        ball: p2[wing],
-        ballHolder: wing,
-        arrows: [
-          { from: p2[wing], to: p3.ST, kind: 'pass' },
-          { from: p2.ST, to: p3.ST, kind: 'run' },
-        ],
-      },
-      {
-        index: 2,
-        title: 'Bước 3: Căng ngang tới ST',
-        description: 'ST nhận bóng thuận lợi ngay trước khung thành trống trải.',
-        players: p3,
-        opponents: opps,
-        ball: p3.ST,
-        ballHolder: 'ST',
-        arrows: [{ from: p3.ST, to: goalPt, kind: 'shot' }],
-      },
-      {
-        index: 3,
-        title: 'Bước 4: ST sút ghi bàn!',
-        description: 'Pha phản công 3 chạm hoàn hảo trước khi hàng thủ đối phương kịp lui về!',
-        players: p3,
-        opponents: opps,
-        ball: goalPt,
+        ball: { x: 98, y: 50 },
         ballHolder: 'GOAL',
         arrows: [],
         isGoal: true,
@@ -1070,7 +1012,5 @@ export function generateTacticSequence(
       return mirrorSequenceSide(buildDefenseCornerLeft(), side)
     case 'defense-throwin':
       return mirrorSequenceSide(buildDefenseThrowInLeft(), side)
-    case 'counter-attack':
-      return buildCounterAttack(rng)
   }
 }

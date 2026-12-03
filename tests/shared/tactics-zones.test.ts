@@ -26,7 +26,7 @@ describe('tactical activity zones & catalog', () => {
     expect(ACTIVITY_ZONES.ST.color).toBe('#dc2626')
   })
 
-  it('includes all 8 core & recommended tactical modes in catalog', () => {
+  it('includes all 7 tactical modes in catalog', () => {
     expect(TACTIC_CATALOG.map((t) => t.id)).toEqual([
       'activity-zones',
       'attack-buildup',
@@ -35,7 +35,6 @@ describe('tactical activity zones & catalog', () => {
       'defense-open',
       'defense-corner',
       'defense-throwin',
-      'counter-attack',
     ])
   })
 })

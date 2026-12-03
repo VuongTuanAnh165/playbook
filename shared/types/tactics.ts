@@ -8,7 +8,6 @@ export type TacticId =
   | 'defense-open'
   | 'defense-corner'
   | 'defense-throwin'
-  | 'counter-attack'
 
 export type PitchSide = 'left' | 'right'
 
@@ -59,7 +58,7 @@ export interface TacticScenarioOption {
   id: TacticId
   label: string
   shortLabel: string
-  category: 'zones' | 'attack' | 'defense' | 'transition'
+  category: 'zones' | 'attack' | 'defense'
   description: string
   supportsSide?: boolean
   supportsThrowInZone?: boolean
