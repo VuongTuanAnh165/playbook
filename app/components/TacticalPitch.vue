@@ -45,6 +45,18 @@ const slotCards = computed(() =>
   }),
 )
 
+const canvasStyle = computed(() => {
+  if (isFullscreen.value) {
+    const scale = zoom.value / 100
+    return {
+      width: `calc(min(100cqw, calc(100cqh * 1000 / 620)) * ${scale})`,
+    }
+  }
+  return {
+    width: `${zoom.value}%`,
+  }
+})
+
 function zoomIn(): void {
   zoom.value = Math.min(MAX_ZOOM, zoom.value + ZOOM_STEP)
 }
@@ -60,6 +72,9 @@ function resetZoom(): void {
 async function toggleFullscreen(): Promise<void> {
   const next = !isFullscreen.value
   isFullscreen.value = next
+  if (next) {
+    zoom.value = MIN_ZOOM
+  }
 
   if (typeof document === 'undefined') return
   try {
@@ -113,7 +128,7 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
     data-pitch-shell
     :class="
       isFullscreen
-        ? 'fixed inset-0 z-40 flex flex-col justify-center bg-slate-950/95 p-2 select-none sm:p-5'
+        ? 'fixed inset-0 z-40 flex flex-col overflow-hidden bg-slate-950 p-2 select-none sm:p-4'
         : 'relative w-full overflow-hidden rounded-2xl border-2 border-emerald-950/30 bg-turf-dark shadow-xl select-none'
     "
   >
@@ -195,13 +210,21 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
 
     <!-- Scrollable Pitch Stage -->
     <div
-      class="w-full overflow-auto"
-      :class="isFullscreen ? 'mx-auto max-h-full max-w-[1400px] rounded-2xl border-2 border-emerald-900/50 shadow-2xl' : ''"
+      data-pitch-stage
+      :style="isFullscreen ? { containerType: 'size' } : undefined"
+      :class="[
+        zoom > 100 ? 'overflow-auto' : 'overflow-hidden',
+        isFullscreen ? 'flex min-h-0 w-full flex-1' : 'w-full',
+      ]"
     >
       <div
         data-pitch-canvas
-        :style="{ width: `${zoom}%` }"
-        class="relative aspect-[1000/620] min-w-full bg-turf-dark"
+        :style="canvasStyle"
+        :class="
+          isFullscreen
+            ? 'relative m-auto aspect-[1000/620] shrink-0 overflow-hidden rounded-2xl border-2 border-emerald-900/60 bg-turf-dark shadow-2xl'
+            : 'relative aspect-[1000/620] min-w-full bg-turf-dark'
+        "
       >
         <!-- Horizontal 7v7 Football Pitch SVG -->
         <svg

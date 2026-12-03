@@ -59,13 +59,16 @@ describe('TacticalPitch & PlayerDetailModal', () => {
     const zoomOut = wrapper.get('button[aria-label="Thu nhỏ sân bóng"]')
     const zoomReset = wrapper.get('button[data-zoom-reset]')
     const canvas = wrapper.get('[data-pitch-canvas]')
+    const stage = wrapper.get('[data-pitch-stage]')
 
     expect(zoomReset.text()).toContain('100%')
     expect(canvas.attributes('style')).toContain('width: 100%')
+    expect(stage.classes()).toContain('overflow-hidden')
 
     await zoomIn.trigger('click')
     expect(zoomReset.text()).toContain('125%')
     expect(canvas.attributes('style')).toContain('width: 125%')
+    expect(stage.classes()).toContain('overflow-auto')
 
     // Click zoomIn 5 more times — must clamp at 200%
     for (let i = 0; i < 5; i++) await zoomIn.trigger('click')
@@ -76,12 +79,20 @@ describe('TacticalPitch & PlayerDetailModal', () => {
 
     await zoomReset.trigger('click')
     expect(zoomReset.text()).toContain('100%')
+    expect(stage.classes()).toContain('overflow-hidden')
 
     const fsBtn = wrapper.get('button[data-fullscreen-toggle]')
     expect(fsBtn.attributes('aria-pressed')).toBe('false')
     await fsBtn.trigger('click')
     expect(fsBtn.attributes('aria-pressed')).toBe('true')
     expect(wrapper.get('[data-pitch-shell]').classes()).toContain('fixed')
+    expect(stage.classes()).toContain('overflow-hidden')
+    expect(canvas.classes()).not.toContain('min-w-full')
+    expect(canvas.attributes('style')).toContain('100cqh')
+
+    await zoomIn.trigger('click')
+    expect(stage.classes()).toContain('overflow-auto')
+    expect(canvas.attributes('style')).toContain('1.25')
 
     await fsBtn.trigger('click')
     expect(fsBtn.attributes('aria-pressed')).toBe('false')
