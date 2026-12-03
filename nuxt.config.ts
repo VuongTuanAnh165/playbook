@@ -36,7 +36,7 @@ export default defineNuxtConfig({
     firebasePrivateKey: process.env.FIREBASE_PRIVATE_KEY || '',
     adminSecretKey: process.env.ADMIN_SECRET_KEY || '',
     geminiApiKey: process.env.GEMINI_API_KEY || '',
-    geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
     groqApiKey: process.env.GROQ_API_KEY || '',
     openrouterApiKey: process.env.OPENROUTER_API_KEY || '',
     public: {

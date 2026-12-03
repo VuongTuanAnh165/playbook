@@ -105,7 +105,7 @@ async function callOpenAiCompatible(
     body: JSON.stringify({
       model,
       temperature: 0.7,
-      max_tokens: 140,
+      max_tokens: 400,
       messages: [
         { role: 'system', content: 'Bạn là trợ lý chiến thuật bóng đá nữ 7 người thân thiện.' },
         { role: 'user', content: prompt },
@@ -135,7 +135,7 @@ async function callGemini(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 140 },
+      generationConfig: { temperature: 0.7, maxOutputTokens: 400 },
     }),
   })
   if (!response.ok) return null
@@ -184,47 +184,59 @@ export async function generatePlayerBio(
   const fetchFn = deps.fetchFn ?? fetch
   const prompt = buildVietnamesePrompt(input)
 
+  const configuredGemini = deps.config.geminiModel.trim()
+  const geminiKey = deps.config.geminiApiKey.trim()
+  const groqKey = deps.config.groqApiKey.trim()
+  const openrouterKey = deps.config.openrouterApiKey.trim()
+
   const providers: Array<{
     name: AiProviderName
+    label: string
     enabled: boolean
     run: () => Promise<string | null>
   }> = [
+    ...(configuredGemini && configuredGemini !== 'gemini-3.5-flash-lite'
+      ? [
+          {
+            name: 'gemini' as const,
+            label: `gemini:${configuredGemini}`,
+            enabled: Boolean(geminiKey),
+            run: () => callGemini(fetchFn, geminiKey, configuredGemini, prompt, 2000),
+          },
+        ]
+      : []),
     {
       name: 'gemini',
-      enabled: Boolean(deps.config.geminiApiKey.trim()),
-      run: () =>
-        callGemini(
-          fetchFn,
-          deps.config.geminiApiKey.trim(),
-          deps.config.geminiModel.trim() || 'gemini-2.5-flash',
-          prompt,
-          3000,
-        ),
+      label: 'gemini:gemini-3.5-flash-lite',
+      enabled: Boolean(geminiKey),
+      run: () => callGemini(fetchFn, geminiKey, 'gemini-3.5-flash-lite', prompt, 2500),
     },
     {
       name: 'groq',
-      enabled: Boolean(deps.config.groqApiKey.trim()),
+      label: 'groq:openai/gpt-oss-120b',
+      enabled: Boolean(groqKey),
       run: () =>
         callOpenAiCompatible(
           fetchFn,
           'https://api.groq.com/openai/v1/chat/completions',
-          deps.config.groqApiKey.trim(),
-          'llama-3.1-8b-instant',
+          groqKey,
+          'openai/gpt-oss-120b',
           prompt,
-          2500,
+          2200,
         ),
     },
     {
       name: 'openrouter',
-      enabled: Boolean(deps.config.openrouterApiKey.trim()),
+      label: 'openrouter:google/gemini-2.5-flash-lite',
+      enabled: Boolean(openrouterKey),
       run: () =>
         callOpenAiCompatible(
           fetchFn,
           'https://openrouter.ai/api/v1/chat/completions',
-          deps.config.openrouterApiKey.trim(),
-          'google/gemini-2.0-flash-001',
+          openrouterKey,
+          'google/gemini-2.5-flash-lite',
           prompt,
-          3000,
+          2500,
           { 'X-Title': 'Playbook 7v7' },
         ),
     },
@@ -244,8 +256,10 @@ export async function generatePlayerBio(
         })
         return { bio, provider: provider.name, cached: false }
       }
-    } catch {
-      // Fallback to next ranked provider
+      console.warn(`[aiFallback] ${provider.label} returned empty/invalid output`)
+    } catch (err) {
+      const reason = err instanceof Error ? err.name : 'unknown'
+      console.warn(`[aiFallback] ${provider.label} failed (${reason})`)
     }
   }
 
