@@ -45,15 +45,15 @@ export const FORMATION_2121: readonly FormationSlotMeta[] = [
     slot: 'LAM',
     label: 'Tiền vệ công trái',
     shortHint: 'Bám biên trái, phối hợp cùng CM và ST',
-    x: 58,
-    y: 27,
+    x: 61,
+    y: 31,
   },
   {
     slot: 'RAM',
     label: 'Tiền vệ công phải',
     shortHint: 'Bám biên phải, cắt vào trung lộ sút hoặc chuyền',
     x: 55,
-    y: 66,
+    y: 69,
   },
   {
     slot: 'ST',

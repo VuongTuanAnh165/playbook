@@ -172,8 +172,8 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
       LCB: { x: 26, y: 22 },
       RCB: { x: 26, y: 78 },
       CM: { x: 41, y: 50 },
-      LAM: { x: 59, y: 23 },
-      RAM: { x: 56, y: 70 },
+      LAM: { x: 61, y: 30 },
+      RAM: { x: 55, y: 69 },
       ST: { x: 72, y: 50 },
     })
     const p2 = withOverrides(p1, {
@@ -259,8 +259,8 @@ function buildAttackBuildup(rng: () => number): TacticSequence {
     LCB: { x: 26, y: 24 },
     RCB: { x: 26, y: 76 },
     CM: { x: 41, y: 50 + cbSideOffset / 2 },
-    LAM: { x: 59, y: 25 },
-    RAM: { x: 56, y: 70 },
+    LAM: { x: 61, y: 30 },
+    RAM: { x: 55, y: 69 },
     ST: { x: 72, y: 50 },
   })
   const p2 = withOverrides(p1, {
@@ -640,8 +640,8 @@ function buildDefenseOpen(): TacticSequence {
     LCB: { x: 30, y: 28 },
     RCB: { x: 30, y: 72 },
     CM: { x: 41, y: 50 },
-    LAM: { x: 58, y: 26 },
-    RAM: { x: 55, y: 68 },
+    LAM: { x: 60, y: 31 },
+    RAM: { x: 55, y: 69 },
     ST: { x: 72, y: 50 },
   }
   const s1Opp = shiftOpponents(

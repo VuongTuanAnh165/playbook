@@ -505,7 +505,7 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
               @click.stop="swapStarterTemporarily(meta.slot, sub.id)"
             >
               <span class="font-display font-bold text-amber-300">#{{ sub.number }}</span>
-              <span class="max-w-[68px] truncate">{{ getPlayerDisplayName(sub) }}</span>
+              <span class="whitespace-nowrap">{{ getPlayerDisplayName(sub) }}</span>
             </button>
           </div>
         </template>
