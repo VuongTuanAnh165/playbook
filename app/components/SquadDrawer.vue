@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { FormationSlot } from '#shared/constants/formation'
-import type { LineupSlots, Player } from '#shared/types/playbook'
+import {
+  createEmptyReserves,
+  type LineupReserves,
+  type LineupSlots,
+  type Player,
+} from '#shared/types/playbook'
 
 withDefaults(
   defineProps<{
     open: boolean
     lineup: LineupSlots
+    reserves?: LineupReserves
     players: Player[]
     savingLineup: boolean
     adminUnlocked: boolean
@@ -14,6 +20,7 @@ withDefaults(
     initialTab?: 'lineup' | 'roster'
   }>(),
   {
+    reserves: () => createEmptyReserves(),
     highlightedSlot: null,
     initialTab: 'lineup',
   },
@@ -21,7 +28,7 @@ withDefaults(
 
 const emit = defineEmits<{
   close: []
-  saveLineup: [slots: LineupSlots]
+  saveLineup: [slots: LineupSlots, reserves: LineupReserves]
   addPlayer: []
   viewPlayer: [player: Player]
   editPlayer: [player: Player]
@@ -114,10 +121,11 @@ function submitAdmin(): void {
           <LineupConfigurator
             v-if="activeTab === 'lineup'"
             :lineup="lineup"
+            :reserves="reserves"
             :players="players"
             :saving="savingLineup"
             :highlighted-slot="highlightedSlot"
-            @save="(s) => emit('saveLineup', s)"
+            @save="(s, r) => emit('saveLineup', s, r)"
           />
 
           <SquadRosterList

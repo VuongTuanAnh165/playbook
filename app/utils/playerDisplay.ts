@@ -5,6 +5,7 @@ import {
 } from '#shared/constants/formation'
 import type {
   DominantFoot,
+  LineupReserves,
   LineupSlots,
   Player,
   PreferredPosition,
@@ -33,6 +34,28 @@ export function findAssignedSlot(lineup: LineupSlots, playerId: string): Formati
     if (lineup[slot] === playerId) return slot
   }
   return null
+}
+
+export function findReserveSlot(reserves: LineupReserves, playerId: string): FormationSlot | null {
+  for (const slot of FORMATION_SLOTS) {
+    if (reserves[slot]?.includes(playerId)) return slot
+  }
+  return null
+}
+
+export function isPlayerAssignedAnywhere(
+  lineup: LineupSlots,
+  reserves: LineupReserves,
+  playerId: string,
+  excludeSlot?: FormationSlot,
+): boolean {
+  for (const slot of FORMATION_SLOTS) {
+    if (slot === excludeSlot) continue
+    if (lineup[slot] === playerId || reserves[slot]?.includes(playerId)) {
+      return true
+    }
+  }
+  return false
 }
 
 export function countAssignedSlots(lineup: LineupSlots): number {

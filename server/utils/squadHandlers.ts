@@ -183,7 +183,7 @@ export async function handleUpdateLineup(
 ): Promise<HandlerResult<Awaited<ReturnType<SquadRepo['updateLineup']>>>> {
   enforceWriteAccess(access, 'đổi đội hình')
   const parsed = parseOrThrow(LineupUpdateSchema, rawBody, 'Đội hình không hợp lệ.')
-  const squad = await repo.updateLineup(parsed.slots)
+  const squad = await repo.updateLineup(parsed.slots, parsed.reserves)
   return {
     status: 200,
     headers: { 'Cache-Control': 'no-store' },

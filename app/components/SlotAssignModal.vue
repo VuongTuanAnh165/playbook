@@ -1,29 +1,43 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { FormationSlot } from '#shared/constants/formation'
-import type { LineupSlots, Player } from '#shared/types/playbook'
+import {
+  createEmptyReserves,
+  type LineupReserves,
+  type LineupSlots,
+  type Player,
+} from '#shared/types/playbook'
 import {
   findAssignedSlot,
   formatPreferredPosition,
   getPlayerInitials,
   getSlotBadgeClass,
   getSlotMeta,
+  isPlayerAssignedAnywhere,
 } from '~/utils/playerDisplay'
 
-const props = defineProps<{
-  open: boolean
-  targetSlot: FormationSlot | null
-  lineup: LineupSlots
-  players: Player[]
-  saving: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    targetSlot: FormationSlot | null
+    lineup: LineupSlots
+    reserves?: LineupReserves
+    players: Player[]
+    saving: boolean
+  }>(),
+  {
+    reserves: () => createEmptyReserves(),
+  },
+)
 
 const emit = defineEmits<{
   close: []
   assign: [slot: FormationSlot, playerId: string | null]
+  assignReserve: [slot: FormationSlot, playerId: string, add: boolean]
   addNew: [slot: FormationSlot]
 }>()
 
+const assignMode = ref<'starter' | 'reserve'>('starter')
 const searchQuery = ref('')
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
@@ -31,6 +45,7 @@ watch(
   () => props.open,
   async (isOpen) => {
     if (isOpen) {
+      assignMode.value = 'starter'
       searchQuery.value = ''
       await nextTick()
       searchInputRef.value?.focus()
@@ -40,13 +55,21 @@ watch(
 
 const slotMeta = computed(() => (props.targetSlot ? getSlotMeta(props.targetSlot) : null))
 const currentOccupantId = computed(() => (props.targetSlot ? props.lineup[props.targetSlot] : null))
+const currentReserveIds = computed(() => (props.targetSlot ? (props.reserves[props.targetSlot] ?? []) : []))
 
-const availablePlayers = computed(() =>
-  props.players.filter((p) => {
-    const assigned = findAssignedSlot(props.lineup, p.id)
-    return !assigned || assigned === props.targetSlot
-  }),
-)
+const availablePlayers = computed(() => {
+  const slot = props.targetSlot
+  if (!slot) return []
+  return props.players.filter((p) => {
+    if (isPlayerAssignedAnywhere(props.lineup, props.reserves, p.id, slot)) {
+      return false
+    }
+    if (assignMode.value === 'reserve') {
+      return props.lineup[slot] !== p.id
+    }
+    return true
+  })
+})
 
 const filteredPlayers = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -105,6 +128,25 @@ const filteredPlayers = computed(() => {
         </div>
 
         <div class="space-y-3 border-b border-slate-200 bg-slate-50 px-5 py-3">
+          <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/80 p-1">
+            <button
+              type="button"
+              class="min-h-9 cursor-pointer rounded-lg text-xs font-semibold transition-colors"
+              :class="assignMode === 'starter' ? 'bg-white text-turf-dark shadow-xs' : 'text-ink-muted hover:text-ink'"
+              @click="assignMode = 'starter'"
+            >
+              Đá chính
+            </button>
+            <button
+              type="button"
+              class="min-h-9 cursor-pointer rounded-lg text-xs font-semibold transition-colors"
+              :class="assignMode === 'reserve' ? 'bg-white text-turf-dark shadow-xs' : 'text-ink-muted hover:text-ink'"
+              @click="assignMode = 'reserve'"
+            >
+              Dự bị ({{ currentReserveIds.length }})
+            </button>
+          </div>
+
           <div class="flex gap-2">
             <label for="slot-assign-search" class="sr-only">Tìm cầu thủ</label>
             <input
@@ -129,7 +171,7 @@ const filteredPlayers = computed(() => {
           </div>
 
           <button
-            v-if="currentOccupantId"
+            v-if="assignMode === 'starter' && currentOccupantId"
             type="button"
             :disabled="saving"
             class="min-h-10 w-full cursor-pointer rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-60"
@@ -158,11 +200,15 @@ const filteredPlayers = computed(() => {
                 :disabled="saving"
                 class="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-turf-dark disabled:opacity-60"
                 :class="
-                  currentOccupantId === player.id
+                  (assignMode === 'starter' ? currentOccupantId === player.id : currentReserveIds.includes(player.id))
                     ? 'border-turf-dark bg-emerald-50'
                     : 'border-slate-200 bg-white hover:border-turf-dark hover:bg-slate-50'
                 "
-                @click="emit('assign', targetSlot, player.id)"
+                @click="
+                  assignMode === 'starter'
+                    ? emit('assign', targetSlot, player.id)
+                    : emit('assignReserve', targetSlot, player.id, !currentReserveIds.includes(player.id))
+                "
               >
                 <div class="flex min-w-0 items-center gap-3">
                   <span
@@ -194,9 +240,17 @@ const filteredPlayers = computed(() => {
 
                 <span
                   class="shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold"
-                  :class="currentOccupantId === player.id ? 'bg-turf-dark text-white' : 'bg-slate-100 text-ink'"
+                  :class="
+                    (assignMode === 'starter' ? currentOccupantId === player.id : currentReserveIds.includes(player.id))
+                      ? 'bg-turf-dark text-white'
+                      : 'bg-slate-100 text-ink'
+                  "
                 >
-                  {{ currentOccupantId === player.id ? 'Đang chọn' : 'Xếp vào' }}
+                  {{
+                    assignMode === 'starter'
+                      ? (currentOccupantId === player.id ? 'Đang chọn' : 'Xếp vào')
+                      : (currentReserveIds.includes(player.id) ? 'Gỡ dự bị' : 'Thêm dự bị')
+                  }}
                 </span>
               </button>
             </li>

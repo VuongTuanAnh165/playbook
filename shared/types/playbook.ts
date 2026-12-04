@@ -80,6 +80,7 @@ export interface Player {
 }
 
 export type LineupSlots = Record<FormationSlot, string | null>
+export type LineupReserves = Record<FormationSlot, string[]>
 
 export const LineupSlotsSchema = z
   .object({
@@ -96,8 +97,16 @@ export const LineupSlotsSchema = z
     return new Set(assigned).size === assigned.length
   }, 'Một cầu thủ không thể đứng ở hai vị trí cùng lúc.')
 
-export const LineupUpdateSchema = z.object({
-  slots: LineupSlotsSchema,
+const reserveListSchema = z.array(z.string().trim().min(1)).default([])
+
+export const LineupReservesSchema = z.object({
+  GK: reserveListSchema,
+  LCB: reserveListSchema,
+  RCB: reserveListSchema,
+  CM: reserveListSchema,
+  LAM: reserveListSchema,
+  RAM: reserveListSchema,
+  ST: reserveListSchema,
 })
 
 export function createEmptyLineup(): LineupSlots {
@@ -112,6 +121,51 @@ export function createEmptyLineup(): LineupSlots {
   }
 }
 
+export function createEmptyReserves(): LineupReserves {
+  return {
+    GK: [],
+    LCB: [],
+    RCB: [],
+    CM: [],
+    LAM: [],
+    RAM: [],
+    ST: [],
+  }
+}
+
+export function normalizeReserves(raw?: Partial<Record<FormationSlot, unknown>> | null): LineupReserves {
+  const out = createEmptyReserves()
+  if (!raw) return out
+  for (const slot of FORMATION_SLOTS) {
+    const val = raw[slot]
+    if (Array.isArray(val)) {
+      out[slot] = val.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+    }
+  }
+  return out
+}
+
+export const LineupUpdateSchema = z
+  .object({
+    slots: LineupSlotsSchema,
+    reserves: LineupReservesSchema.optional().default(createEmptyReserves),
+  })
+  .refine((data) => {
+    const seen = new Set<string>()
+    for (const slot of FORMATION_SLOTS) {
+      const starter = data.slots[slot]
+      if (starter) {
+        if (seen.has(starter)) return false
+        seen.add(starter)
+      }
+      for (const sub of data.reserves[slot]) {
+        if (seen.has(sub)) return false
+        seen.add(sub)
+      }
+    }
+    return true
+  }, 'Một cầu thủ không thể vừa đá chính hoặc dự bị ở nhiều vị trí cùng lúc.')
+
 export interface SquadMeta {
   version: number
   updatedAt: string
@@ -121,6 +175,7 @@ export interface SquadSnapshot {
   version: number
   updatedAt: string
   lineup: LineupSlots
+  reserves?: LineupReserves
   players: Player[]
 }
 

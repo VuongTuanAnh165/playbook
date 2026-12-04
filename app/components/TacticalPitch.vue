@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { FORMATION_2121, type FormationSlot } from '#shared/constants/formation'
-import type { LineupSlots, Player } from '#shared/types/playbook'
+import {
+  createEmptyReserves,
+  normalizeReserves,
+  type LineupReserves,
+  type LineupSlots,
+  type Player,
+} from '#shared/types/playbook'
 import SimulationOverlaySvg from '~/components/SimulationOverlaySvg.vue'
 import SimulationToolbar from '~/components/SimulationToolbar.vue'
 import { useTacticSimulation } from '~/composables/useTacticSimulation'
@@ -18,12 +24,14 @@ const ZOOM_STEP = 25
 const props = withDefaults(
   defineProps<{
     lineup: LineupSlots
+    reserves?: LineupReserves
     players: Player[]
     interactiveEmpty?: boolean
     showControls?: boolean
     showSimulation?: boolean
   }>(),
   {
+    reserves: () => createEmptyReserves(),
     interactiveEmpty: true,
     showControls: true,
     showSimulation: true,
@@ -38,6 +46,32 @@ const emit = defineEmits<{
 const zoom = ref(100)
 const isFullscreen = ref(false)
 const sim = useTacticSimulation()
+const tempStarterOverrides = ref<Partial<Record<FormationSlot, string>>>({})
+
+const hasTempSwaps = computed(() =>
+  FORMATION_2121.some((meta) => {
+    const tempId = tempStarterOverrides.value[meta.slot]
+    if (!tempId) return false
+    const configuredId = props.lineup[meta.slot]
+    const pool = new Set([configuredId, ...(props.reserves?.[meta.slot] ?? [])].filter(Boolean))
+    return pool.has(tempId) && tempId !== configuredId
+  }),
+)
+
+function swapStarterTemporarily(slot: FormationSlot, playerId: string): void {
+  const configuredId = props.lineup[slot]
+  const next = { ...tempStarterOverrides.value }
+  if (playerId === configuredId) {
+    delete next[slot]
+  } else {
+    next[slot] = playerId
+  }
+  tempStarterOverrides.value = next
+}
+
+function resetTempSwaps(): void {
+  tempStarterOverrides.value = {}
+}
 
 const playerMap = computed(() => {
   const map = new Map<string, Player>()
@@ -47,15 +81,34 @@ const playerMap = computed(() => {
   return map
 })
 
+const normalizedReserves = computed(() => normalizeReserves(props.reserves))
+
 const slotCards = computed(() =>
   FORMATION_2121.map((meta) => {
-    const playerId = props.lineup[meta.slot]
-    const player = playerId ? (playerMap.value.get(playerId) ?? null) : null
+    const configuredStarterId = props.lineup[meta.slot]
+    const configuredReserveIds = normalizedReserves.value[meta.slot]
+    const poolIds = [configuredStarterId, ...configuredReserveIds].filter(
+      (id): id is string => typeof id === 'string' && id.length > 0 && playerMap.value.has(id),
+    )
+
+    const tempId = tempStarterOverrides.value[meta.slot]
+    const activeStarterId =
+      tempId && poolIds.includes(tempId) ? tempId : (configuredStarterId ?? null)
+
+    const player = activeStarterId ? (playerMap.value.get(activeStarterId) ?? null) : null
+    const reservePlayers = poolIds
+      .filter((id) => id !== activeStarterId)
+      .map((id) => playerMap.value.get(id)!)
+      .filter(Boolean)
+
+    const isTempSwapped = Boolean(
+      tempId && poolIds.includes(tempId) && tempId !== configuredStarterId,
+    )
     const stepPoint = sim.activeMode.value === 'scenario' ? sim.currentStep.value?.players[meta.slot] : null
     const pos = stepPoint ?? { x: meta.x, y: meta.y }
     const isBallHolder =
       sim.activeMode.value === 'scenario' && sim.currentStep.value?.ballHolder === meta.slot
-    return { meta, player, pos, isBallHolder }
+    return { meta, player, reservePlayers, isTempSwapped, pos, isBallHolder }
   }),
 )
 
@@ -238,6 +291,16 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
     <!-- Floating Simulation Trigger (Top-Right, works inside Fullscreen too) -->
     <div v-if="showSimulation" class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
       <button
+        v-if="hasTempSwaps"
+        type="button"
+        data-reset-temp-swaps
+        class="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-xl border border-amber-300/70 bg-slate-950/85 px-2.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-xs transition-colors hover:bg-slate-900"
+        title="Khôi phục đội hình đá chính đã lưu"
+        @click="resetTempSwaps"
+      >
+        Đặt lại gốc
+      </button>
+      <button
         type="button"
         data-sim-trigger
         :aria-expanded="sim.menuOpen.value"
@@ -334,96 +397,118 @@ function handleSlotClick(slot: FormationSlot, player: Player | null): void {
         </div>
 
         <!-- 7 Tactical Nodes (Real Player OR Default Tactical Marker during Simulation) -->
-        <button
-          v-for="{ meta, player, pos, isBallHolder } in slotCards"
-          :key="meta.slot"
-          type="button"
-          :data-slot="meta.slot"
-          :style="{ left: `${pos.x}%`, top: `${pos.y}%` }"
-          :aria-label="
-            player
-              ? `${meta.slot} (${meta.label}): ${player.name}, số áo ${player.number}.`
-              : `${meta.slot} (${meta.label}): Chưa có cầu thủ.`
-          "
-          class="group absolute z-10 flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-xl p-0.5 transition-[left,top,transform] duration-700 ease-out hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
-          @click="handleSlotClick(meta.slot, player)"
-        >
-          <template v-if="player">
-            <div class="relative">
+        <template v-for="{ meta, player, reservePlayers, isTempSwapped, pos, isBallHolder } in slotCards" :key="meta.slot">
+          <button
+            type="button"
+            :data-slot="meta.slot"
+            :style="{ left: `${pos.x}%`, top: `${pos.y}%` }"
+            :aria-label="
+              player
+                ? `${meta.slot} (${meta.label}): ${player.name}, số áo ${player.number}.`
+                : `${meta.slot} (${meta.label}): Chưa có cầu thủ.`
+            "
+            class="group absolute z-10 flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer flex-col items-center justify-center rounded-xl p-0.5 transition-[left,top,transform] duration-700 ease-out hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+            @click="handleSlotClick(meta.slot, player)"
+          >
+            <template v-if="player">
+              <div class="relative">
+                <div
+                  class="flex size-10 items-center justify-center overflow-hidden rounded-full border-2 shadow-md sm:size-13"
+                  :class="[
+                    isTempSwapped ? 'border-amber-300' : 'border-white',
+                    meta.slot === 'GK' ? 'bg-gk-amber text-white' : 'bg-team-crimson text-white',
+                    isBallHolder ? 'ring-4 ring-amber-300' : '',
+                  ]"
+                >
+                  <img
+                    v-if="player.avatar"
+                    :src="player.avatar"
+                    :alt="player.name"
+                    width="52"
+                    height="52"
+                    class="size-full object-cover"
+                  >
+                  <span v-else class="font-display text-sm font-bold tracking-wider sm:text-base">
+                    {{ getPlayerInitials(player.name) }}
+                  </span>
+                </div>
+                <span
+                  class="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full border border-white bg-ink px-1 py-0.5 font-display text-[11px] font-bold leading-none text-white shadow"
+                >
+                  {{ player.number }}
+                </span>
+              </div>
+
+              <div class="mt-1 flex items-center gap-1 rounded-full bg-slate-950/85 py-0.5 pr-2 pl-0.5 text-white shadow-sm">
+                <span
+                  class="hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide sm:inline"
+                  :class="getSlotBadgeClass(meta.slot)"
+                >
+                  {{ meta.slot }}
+                </span>
+                <span class="max-w-[70px] truncate pl-1 text-[10px] font-medium leading-tight sm:max-w-[104px] sm:pl-0 sm:text-xs">
+                  {{ getPlayerDisplayName(player) }}
+                </span>
+              </div>
+            </template>
+
+            <!-- Default Tactical Token when slot is empty during Simulation -->
+            <template v-else-if="sim.activeMode.value !== 'idle'">
               <div
-                class="flex size-10 items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-md sm:size-13"
+                class="flex size-10 items-center justify-center rounded-full border-2 border-white shadow-md sm:size-12"
                 :class="[
-                  meta.slot === 'GK' ? 'bg-gk-amber text-white' : 'bg-team-crimson text-white',
+                  getSlotBadgeClass(meta.slot),
                   isBallHolder ? 'ring-4 ring-amber-300' : '',
                 ]"
               >
-                <img
-                  v-if="player.avatar"
-                  :src="player.avatar"
-                  :alt="player.name"
-                  width="52"
-                  height="52"
-                  class="size-full object-cover"
-                >
-                <span v-else class="font-display text-sm font-bold tracking-wider sm:text-base">
-                  {{ getPlayerInitials(player.name) }}
+                <span class="font-display text-xs font-bold tracking-wider sm:text-sm">
+                  {{ meta.slot }}
                 </span>
               </div>
-              <span
-                class="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full border border-white bg-ink px-1 py-0.5 font-display text-[11px] font-bold leading-none text-white shadow"
-              >
-                {{ player.number }}
+              <span class="mt-1 hidden rounded-full bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-white/95 sm:inline">
+                {{ meta.label }}
               </span>
-            </div>
+            </template>
 
-            <div class="mt-1 flex items-center gap-1 rounded-full bg-slate-950/85 py-0.5 pr-2 pl-0.5 text-white shadow-sm">
+            <!-- Empty + Slot Button in Idle Mode -->
+            <template v-else>
+              <div
+                class="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-emerald-950/60 text-white shadow-sm transition-colors group-hover:bg-emerald-950/85 sm:size-12"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </div>
               <span
-                class="hidden rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide sm:inline"
+                class="mt-1 rounded-md px-2 py-0.5 text-[10px] font-bold shadow-sm sm:text-xs"
                 :class="getSlotBadgeClass(meta.slot)"
               >
                 {{ meta.slot }}
               </span>
-              <span class="max-w-[70px] truncate pl-1 text-[10px] font-medium leading-tight sm:max-w-[104px] sm:pl-0 sm:text-xs">
-                {{ getPlayerDisplayName(player) }}
-              </span>
-            </div>
-          </template>
+            </template>
+          </button>
 
-          <!-- Default Tactical Token when slot is empty during Simulation -->
-          <template v-else-if="sim.activeMode.value !== 'idle'">
-            <div
-              class="flex size-10 items-center justify-center rounded-full border-2 border-white shadow-md sm:size-12"
-              :class="[
-                getSlotBadgeClass(meta.slot),
-                isBallHolder ? 'ring-4 ring-amber-300' : '',
-              ]"
+          <!-- All Substitute Chips for this Slot (shown in default / zones view; click to swap temporarily) -->
+          <div
+            v-if="sim.activeMode.value !== 'scenario' && reservePlayers.length > 0"
+            :data-slot-reserves="meta.slot"
+            :style="{ left: `${pos.x}%`, top: `${pos.y}%` }"
+            class="absolute z-10 flex max-w-[165px] -translate-x-1/2 translate-y-9 flex-wrap justify-center gap-1 sm:max-w-[220px] sm:translate-y-11"
+          >
+            <button
+              v-for="sub in reservePlayers"
+              :key="sub.id"
+              type="button"
+              :data-reserve-swap="`${meta.slot}:${sub.id}`"
+              :title="`Đổi tạm ${getPlayerDisplayName(sub)} lên đá chính ${meta.slot}`"
+              class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-slate-950/75 px-1.5 py-0.5 text-[9px] font-medium text-white/90 shadow-xs backdrop-blur-xs transition-colors hover:border-amber-300 hover:bg-slate-900 hover:text-amber-200 sm:text-[10px]"
+              @click.stop="swapStarterTemporarily(meta.slot, sub.id)"
             >
-              <span class="font-display text-xs font-bold tracking-wider sm:text-sm">
-                {{ meta.slot }}
-              </span>
-            </div>
-            <span class="mt-1 hidden rounded-full bg-slate-950/80 px-2 py-0.5 text-[10px] font-medium text-white/95 sm:inline">
-              {{ meta.label }}
-            </span>
-          </template>
-
-          <!-- Empty + Slot Button in Idle Mode -->
-          <template v-else>
-            <div
-              class="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-emerald-950/60 text-white shadow-sm transition-colors group-hover:bg-emerald-950/85 sm:size-12"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </div>
-            <span
-              class="mt-1 rounded-md px-2 py-0.5 text-[10px] font-bold shadow-sm sm:text-xs"
-              :class="getSlotBadgeClass(meta.slot)"
-            >
-              {{ meta.slot }}
-            </span>
-          </template>
-        </button>
+              <span class="font-display font-bold text-amber-300">#{{ sub.number }}</span>
+              <span class="max-w-[68px] truncate">{{ getPlayerDisplayName(sub) }}</span>
+            </button>
+          </div>
+        </template>
       </div>
     </div>
 

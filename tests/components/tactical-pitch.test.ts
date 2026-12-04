@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createEmptyLineup, type Player } from '#shared/types/playbook'
+import { createEmptyLineup, createEmptyReserves, type Player } from '#shared/types/playbook'
 import TacticalPitch from '~/components/TacticalPitch.vue'
 import PlayerDetailModal from '~/components/PlayerDetailModal.vue'
 
@@ -174,5 +174,36 @@ describe('TacticalPitch & PlayerDetailModal', () => {
     expect(wrapper.get('button[data-slot="ST"]').attributes('style')).toContain('left: 72%')
     await wrapper.get('button[data-slot="GK"]').trigger('click')
     expect(wrapper.emitted('selectEmptySlot')?.[0]).toEqual(['GK'])
+  })
+
+  it('shows all reserves for a slot and supports temporary on-pitch swap without mutating saved lineup', async () => {
+    const p2: Player = { ...samplePlayer, id: 'p2', name: 'Trần Lan', nickname: 'Lan', number: 8 }
+    const p3: Player = { ...samplePlayer, id: 'p3', name: 'Lê Mai', nickname: 'Mai', number: 12 }
+    const p4: Player = { ...samplePlayer, id: 'p4', name: 'Phạm An', nickname: 'An', number: 15 }
+
+    const wrapper = mount(TacticalPitch, {
+      props: {
+        lineup: { ...createEmptyLineup(), ST: 'p1' },
+        reserves: { ...createEmptyReserves(), ST: ['p2', 'p3', 'p4'] },
+        players: [samplePlayer, p2, p3, p4],
+        showSimulation: true,
+      },
+    })
+
+    // All 3 reserves are displayed under ST (no max cap)
+    const reserveButtons = wrapper.findAll('[data-slot-reserves="ST"] button')
+    expect(reserveButtons).toHaveLength(3)
+    expect(wrapper.get('button[data-slot="ST"]').text()).toContain('Vy Sóc')
+
+    // Click p2 reserve chip -> p2 becomes temporary starter, p1 moves down to reserves
+    await wrapper.get('button[data-reserve-swap="ST:p2"]').trigger('click')
+    expect(wrapper.get('button[data-slot="ST"]').text()).toContain('Lan')
+    expect(wrapper.find('button[data-reserve-swap="ST:p1"]').exists()).toBe(true)
+    expect(wrapper.find('button[data-reset-temp-swaps]').exists()).toBe(true)
+
+    // Reset restores original configured starter
+    await wrapper.get('button[data-reset-temp-swaps]').trigger('click')
+    expect(wrapper.get('button[data-slot="ST"]').text()).toContain('Vy Sóc')
+    expect(wrapper.find('button[data-reset-temp-swaps]').exists()).toBe(false)
   })
 })

@@ -3,7 +3,10 @@ import type { Firestore } from 'firebase-admin/firestore'
 import { FORMATION_SLOTS } from '#shared/constants/formation'
 import {
   createEmptyLineup,
+  createEmptyReserves,
+  normalizeReserves,
   type CreatePlayerInput,
+  type LineupReserves,
   type LineupSlots,
   type Player,
   type SquadMeta,
@@ -53,7 +56,30 @@ export interface SquadRepo {
     options?: UpdatePlayerOptions,
   ) => Promise<{ player: Player; squad: SquadSnapshot }>
   deletePlayer: (id: string) => Promise<SquadSnapshot>
-  updateLineup: (slots: LineupSlots) => Promise<SquadSnapshot>
+  updateLineup: (slots: LineupSlots, reserves?: LineupReserves) => Promise<SquadSnapshot>
+}
+
+type StoredLineup = LineupSlots & { reserves?: Partial<LineupReserves> }
+
+function extractLineupAndReserves(raw: StoredLineup | null): {
+  lineup: LineupSlots
+  reserves: LineupReserves
+} {
+  if (!raw) {
+    return { lineup: createEmptyLineup(), reserves: createEmptyReserves() }
+  }
+  const lineup = createEmptyLineup()
+  for (const slot of FORMATION_SLOTS) {
+    lineup[slot] = raw[slot] ?? null
+  }
+  return {
+    lineup,
+    reserves: normalizeReserves(raw.reserves),
+  }
+}
+
+function packLineupDoc(lineup: LineupSlots, reserves: LineupReserves): StoredLineup {
+  return { ...lineup, reserves }
 }
 
 export function sortPlayers(players: Player[]): Player[] {
@@ -173,17 +199,19 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
       ])
 
       let meta = metaExisting
-      let lineup = lineupExisting
-      if (!meta || !lineup) {
+      let rawLineup: StoredLineup | null = lineupExisting as StoredLineup | null
+      if (!meta || !rawLineup) {
         const ensured = await store.ensureMetaAndLineup(nowIso)
         meta = ensured.meta
-        lineup = ensured.lineup
+        rawLineup = ensured.lineup as StoredLineup
       }
 
+      const { lineup, reserves } = extractLineupAndReserves(rawLineup)
       const snapshot: SquadSnapshot = {
         version: meta.version,
         updatedAt: meta.updatedAt,
         lineup,
+        reserves,
         players: sortPlayers(rawPlayers),
       }
       updateCaches(snapshot)
@@ -201,7 +229,7 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
 
         const nextVersion = (meta?.version ?? 1) + 1
         const nextMeta: SquadMeta = { version: nextVersion, updatedAt: nowIso }
-        const nextLineup = lineup ?? createEmptyLineup()
+        const { lineup: nextLineup, reserves: nextReserves } = extractLineupAndReserves(lineup as StoredLineup | null)
         const player: Player = {
           id: randomUUID(),
           name: input.name,
@@ -218,12 +246,13 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
 
         tx.setPlayer(player)
         tx.setMeta(nextMeta)
-        if (!lineup) tx.setLineup(nextLineup)
+        if (!lineup) tx.setLineup(packLineupDoc(nextLineup, nextReserves))
 
         const squad: SquadSnapshot = {
           version: nextMeta.version,
           updatedAt: nextMeta.updatedAt,
           lineup: nextLineup,
+          reserves: nextReserves,
           players: sortPlayers([...existingPlayers, player]),
         }
         return { player, squad }
@@ -278,16 +307,17 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
 
         const nextVersion = (meta?.version ?? 1) + 1
         const nextMeta: SquadMeta = { version: nextVersion, updatedAt: nowIso }
-        const nextLineup = lineup ?? createEmptyLineup()
+        const { lineup: nextLineup, reserves: nextReserves } = extractLineupAndReserves(lineup as StoredLineup | null)
 
         tx.setPlayer(updated)
         tx.setMeta(nextMeta)
-        if (!lineup) tx.setLineup(nextLineup)
+        if (!lineup) tx.setLineup(packLineupDoc(nextLineup, nextReserves))
 
         const squad: SquadSnapshot = {
           version: nextMeta.version,
           updatedAt: nextMeta.updatedAt,
           lineup: nextLineup,
+          reserves: nextReserves,
           players: sortPlayers(existingPlayers.map((p) => (p.id === id ? updated : p))),
         }
         return { player: updated, squad }
@@ -311,11 +341,15 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
           throwApiError(404, 'PLAYER_NOT_FOUND', 'Không tìm thấy cầu thủ cần xóa.')
         }
 
-        const nextLineup = { ...(lineup ?? createEmptyLineup()) }
+        const { lineup: nextLineup, reserves: nextReserves } = extractLineupAndReserves(lineup as StoredLineup | null)
         let lineupChanged = !lineup
         for (const slot of FORMATION_SLOTS) {
           if (nextLineup[slot] === id) {
             nextLineup[slot] = null
+            lineupChanged = true
+          }
+          if (nextReserves[slot].includes(id)) {
+            nextReserves[slot] = nextReserves[slot].filter((subId) => subId !== id)
             lineupChanged = true
           }
         }
@@ -325,12 +359,13 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
 
         tx.deletePlayer(id)
         tx.setMeta(nextMeta)
-        if (lineupChanged) tx.setLineup(nextLineup)
+        if (lineupChanged) tx.setLineup(packLineupDoc(nextLineup, nextReserves))
 
         return {
           version: nextMeta.version,
           updatedAt: nextMeta.updatedAt,
           lineup: nextLineup,
+          reserves: nextReserves,
           players: sortPlayers(existingPlayers.filter((p) => p.id !== id)),
         }
       })
@@ -339,7 +374,10 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
       return squad
     },
 
-    async updateLineup(slots: LineupSlots): Promise<SquadSnapshot> {
+    async updateLineup(
+      slots: LineupSlots,
+      reserves: LineupReserves = createEmptyReserves(),
+    ): Promise<SquadSnapshot> {
       const nowIso = new Date().toISOString()
       const squad = await store.runTransaction(async (tx) => {
         const [meta, existingPlayers] = await Promise.all([tx.getMeta(), tx.listPlayers()])
@@ -354,19 +392,30 @@ export function createSquadRepo(store: SquadStore): SquadRepo {
               `Cầu thủ ở vị trí ${slot} không tồn tại trong danh sách đội.`,
             )
           }
+          for (const subId of reserves[slot]) {
+            if (!validIds.has(subId)) {
+              throwApiError(
+                422,
+                'INVALID_LINEUP_PLAYER',
+                `Cầu thủ dự bị ở vị trí ${slot} không tồn tại trong danh sách đội.`,
+              )
+            }
+          }
         }
 
         const nextVersion = (meta?.version ?? 1) + 1
         const nextMeta: SquadMeta = { version: nextVersion, updatedAt: nowIso }
         const nextLineup: LineupSlots = { ...slots }
+        const nextReserves = normalizeReserves(reserves)
 
-        tx.setLineup(nextLineup)
+        tx.setLineup(packLineupDoc(nextLineup, nextReserves))
         tx.setMeta(nextMeta)
 
         return {
           version: nextMeta.version,
           updatedAt: nextMeta.updatedAt,
           lineup: nextLineup,
+          reserves: nextReserves,
           players: sortPlayers(existingPlayers),
         }
       })

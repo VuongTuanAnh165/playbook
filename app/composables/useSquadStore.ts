@@ -2,9 +2,11 @@ import { computed } from 'vue'
 import { useState } from '#imports'
 import {
   createEmptyLineup,
+  createEmptyReserves,
   type AiBioRequest,
   type AiBioResponse,
   type CreatePlayerInput,
+  type LineupReserves,
   type LineupSlots,
   type Player,
   type SquadMeta,
@@ -29,6 +31,7 @@ export function useSquadStore() {
     version: 0,
     updatedAt: '',
     lineup: createEmptyLineup(),
+    reserves: createEmptyReserves(),
     players: [],
   }))
   const loading = useState<boolean>('playbook-loading', () => false)
@@ -110,11 +113,14 @@ export function useSquadStore() {
     return res.player
   }
 
-  async function saveLineup(slots: LineupSlots): Promise<SquadSnapshot> {
+  async function saveLineup(
+    slots: LineupSlots,
+    reserves: LineupReserves = createEmptyReserves(),
+  ): Promise<SquadSnapshot> {
     const next = await $fetch<SquadSnapshot>('/api/lineup', {
       method: 'PUT',
       headers: authHeaders(),
-      body: { slots },
+      body: { slots, reserves },
     })
     persistClientCache(next)
     return next

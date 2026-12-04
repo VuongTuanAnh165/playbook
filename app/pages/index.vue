@@ -2,7 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useState } from '#imports'
 import { FORMATION_SLOTS, type FormationSlot } from '#shared/constants/formation'
-import type { AiBioRequest, CreatePlayerInput, LineupSlots, Player } from '#shared/types/playbook'
+import {
+  normalizeReserves,
+  type AiBioRequest,
+  type CreatePlayerInput,
+  type LineupReserves,
+  type LineupSlots,
+  type Player,
+} from '#shared/types/playbook'
 import {
   countAssignedSlots,
   findAssignedSlot,
@@ -107,13 +114,17 @@ async function assignPlayerToSlot(slot: FormationSlot, playerId: string | null):
   savingLineup.value = true
   try {
     const next: LineupSlots = { ...squad.value.lineup }
+    const nextReserves = normalizeReserves(squad.value.reserves)
     if (playerId) {
       for (const s of FORMATION_SLOTS) {
         if (next[s] === playerId) next[s] = null
+        if (nextReserves[s].includes(playerId)) {
+          nextReserves[s] = nextReserves[s].filter((id) => id !== playerId)
+        }
       }
     }
     next[slot] = playerId
-    await saveLineup(next)
+    await saveLineup(next, nextReserves)
     assignModalSlot.value = null
     closeDetailModal()
     showNotice('success', playerId ? `Đã xếp cầu thủ vào vị trí ${slot}.` : `Đã gỡ vị trí ${slot}.`)
@@ -124,10 +135,33 @@ async function assignPlayerToSlot(slot: FormationSlot, playerId: string | null):
   }
 }
 
-async function handleSaveLineup(slots: LineupSlots): Promise<void> {
+async function assignReserveToSlot(slot: FormationSlot, playerId: string, add: boolean): Promise<void> {
   savingLineup.value = true
   try {
-    await saveLineup(slots)
+    const next: LineupSlots = { ...squad.value.lineup }
+    const nextReserves = normalizeReserves(squad.value.reserves)
+    if (add) {
+      for (const s of FORMATION_SLOTS) {
+        if (next[s] === playerId) next[s] = null
+        nextReserves[s] = nextReserves[s].filter((id) => id !== playerId)
+      }
+      nextReserves[slot] = [...nextReserves[slot], playerId]
+    } else {
+      nextReserves[slot] = nextReserves[slot].filter((id) => id !== playerId)
+    }
+    await saveLineup(next, nextReserves)
+    showNotice('success', add ? `Đã thêm dự bị cho vị trí ${slot}.` : `Đã gỡ dự bị khỏi vị trí ${slot}.`)
+  } catch (err) {
+    showNotice('error', extractErrorMessage(err, 'Không cập nhật được cầu thủ dự bị.'))
+  } finally {
+    savingLineup.value = false
+  }
+}
+
+async function handleSaveLineup(slots: LineupSlots, reserves: LineupReserves): Promise<void> {
+  savingLineup.value = true
+  try {
+    await saveLineup(slots, reserves)
     showNotice('success', 'Đã lưu đội hình 2-1-2-1.')
   } catch (err) {
     showNotice('error', extractErrorMessage(err, 'Không lưu được đội hình.'))
@@ -265,6 +299,7 @@ async function confirmDeletePlayer(): Promise<void> {
     <TacticalPitch
       v-else
       :lineup="squad.lineup"
+      :reserves="squad.reserves"
       :players="squad.players"
       :show-controls="true"
       @select-player="openPlayerModal"
@@ -344,6 +379,7 @@ async function confirmDeletePlayer(): Promise<void> {
     <SquadDrawer
       :open="drawerOpen"
       :lineup="squad.lineup"
+      :reserves="squad.reserves"
       :players="squad.players"
       :saving-lineup="savingLineup"
       :admin-unlocked="adminUnlocked"
@@ -363,10 +399,12 @@ async function confirmDeletePlayer(): Promise<void> {
       :open="assignModalSlot !== null"
       :target-slot="assignModalSlot"
       :lineup="squad.lineup"
+      :reserves="squad.reserves"
       :players="squad.players"
       :saving="savingLineup"
       @close="assignModalSlot = null"
       @assign="assignPlayerToSlot"
+      @assign-reserve="assignReserveToSlot"
       @add-new="(slot) => openCreateModal(slot)"
     />
 

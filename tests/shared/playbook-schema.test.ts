@@ -4,6 +4,7 @@ import {
   LineupUpdateSchema,
   UpdatePlayerSchema,
   createEmptyLineup,
+  createEmptyReserves,
 } from '#shared/types/playbook'
 import { FORMATION_2121, FORMATION_SLOTS } from '#shared/constants/formation'
 
@@ -50,6 +51,11 @@ describe('playbook shared schemas and formation constants', () => {
     expect(LineupUpdateSchema.safeParse({ slots: dup }).success).toBe(false)
     const valid = { ...createEmptyLineup(), GK: 'p1', ST: 'p2' }
     expect(LineupUpdateSchema.safeParse({ slots: valid }).success).toBe(true)
+
+    const dupReserve = { ...createEmptyReserves(), CM: ['p1'] }
+    expect(LineupUpdateSchema.safeParse({ slots: valid, reserves: dupReserve }).success).toBe(false)
+    const validReserve = { ...createEmptyReserves(), CM: ['p3', 'p4'] }
+    expect(LineupUpdateSchema.safeParse({ slots: valid, reserves: validReserve }).success).toBe(true)
   })
 
   it('does not inject default values on partial UpdatePlayerSchema patches', () => {

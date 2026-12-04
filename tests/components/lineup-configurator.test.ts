@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createEmptyLineup, type Player } from '#shared/types/playbook'
+import { createEmptyLineup, createEmptyReserves, type Player } from '#shared/types/playbook'
 import LineupConfigurator from '~/components/LineupConfigurator.vue'
 
 const players: Player[] = [
@@ -65,6 +65,45 @@ describe('LineupConfigurator', () => {
       ...createEmptyLineup(),
       GK: 'p1',
       ST: 'p2',
+    })
+  })
+
+  it('assigns reserves, hides reserve players from other slots, and emits reserves on save', async () => {
+    const p3: Player = {
+      ...players[1]!,
+      id: 'p3',
+      name: 'Thúy Hà',
+      number: 45,
+    }
+    const wrapper = mount(LineupConfigurator, {
+      props: {
+        lineup: { ...createEmptyLineup(), GK: 'p1' },
+        reserves: createEmptyReserves(),
+        players: [...players, p3],
+        saving: false,
+      },
+    })
+
+    await wrapper.get('select[data-reserve-add="CM"]').setValue('p2')
+    expect(wrapper.find('[data-reserve-chip="CM:p2"]').exists()).toBe(true)
+
+    // p2 is now reserve in CM, so p2 must be hidden from ST starter & ST reserve selects
+    const stStarterValues = wrapper
+      .get('select[data-slot-select="ST"]')
+      .findAll('option')
+      .map((o) => o.attributes('value'))
+    expect(stStarterValues).toEqual(['', 'p3'])
+
+    const stReserveValues = wrapper
+      .get('select[data-reserve-add="ST"]')
+      .findAll('option')
+      .map((o) => o.attributes('value'))
+    expect(stReserveValues).toEqual(['', 'p3'])
+
+    await wrapper.get('button[data-save-lineup]').trigger('click')
+    expect(wrapper.emitted('save')?.[0]?.[1]).toEqual({
+      ...createEmptyReserves(),
+      CM: ['p2'],
     })
   })
 })
