@@ -16,7 +16,13 @@ describe('playbook shared schemas and formation constants', () => {
     expect(gk.x).toBeLessThan(st.x)
     const lcb = FORMATION_2121.find((s) => s.slot === 'LCB')!
     const rcb = FORMATION_2121.find((s) => s.slot === 'RCB')!
+    const cm = FORMATION_2121.find((s) => s.slot === 'CM')!
+    const lam = FORMATION_2121.find((s) => s.slot === 'LAM')!
+    const ram = FORMATION_2121.find((s) => s.slot === 'RAM')!
     expect(lcb.y).toBeLessThan(rcb.y)
+    expect(cm.x).toBeLessThan(ram.x)
+    expect(ram.x).toBeLessThan(lam.x)
+    expect(lam.x).toBeLessThan(st.x)
   })
 
   it('rejects unsafe or oversized avatars and validates jersey range', () => {

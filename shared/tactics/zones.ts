@@ -35,7 +35,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   CM: {
     slot: 'CM',
     color: '#16a34a',
-    cx: 46,
+    cx: 42,
     cy: 50,
     rx: 20,
     ry: 24,
@@ -45,7 +45,7 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   LAM: {
     slot: 'LAM',
     color: '#16a34a',
-    cx: 62,
+    cx: 59,
     cy: 28,
     rx: 20,
     ry: 20,
@@ -55,8 +55,8 @@ export const ACTIVITY_ZONES: Record<FormationSlot, ActivityZoneMeta> = {
   RAM: {
     slot: 'RAM',
     color: '#16a34a',
-    cx: 62,
-    cy: 72,
+    cx: 56,
+    cy: 68,
     rx: 20,
     ry: 20,
     summary: 'Bám hành lang cánh phải tấn công, bứt tốc xuống biên hoặc cắt vào trong dứt điểm.',
